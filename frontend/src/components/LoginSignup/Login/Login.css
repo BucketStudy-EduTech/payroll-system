@@ -1,0 +1,148 @@
+/* Overlay background */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.5);
+  /* slate-900 opacity */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+/* Card */
+.modal-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 400px;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* Animation */
+.animate-modal {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Close button */
+.close-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #64748b;
+  /* slate-500 */
+}
+
+/* Tabs */
+.login-tabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.login-tabs button {
+  flex: 1;
+  padding: 0.6rem 1rem;
+  border: none;
+  background: #f1f5f9;
+  /* slate-100 */
+  color: #475569;
+  /* slate-600 */
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.login-tabs button.active {
+  background: #6366f1;
+  /* indigo-500 */
+  color: white;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+/* Inputs */
+input[type='email'],
+input[type='password'],
+input[type='text'] {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1rem;
+  border: 1px solid #cbd5e1;
+  /* slate-300 */
+  border-radius: 6px;
+  font-size: 1rem;
+  outline: none;
+  transition: 0.2s;
+}
+
+input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+/* Password wrapper */
+.password-wrapper {
+  position: relative;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+/* Login button */
+.login-button {
+  width: 100%;
+  background: linear-gradient(to right, #6366f1, #4f46e5);
+  /* indigo gradient */
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.8rem;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.login-button:hover {
+  background: linear-gradient(to right, #4f46e5, #4338ca);
+}
+
+/* Links */
+.login-links {
+  margin-top: 1rem;
+  text-align: center;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.login-links span:hover {
+  color: #6366f1;
+  text-decoration: underline;
+}

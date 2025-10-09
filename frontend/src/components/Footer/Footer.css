@@ -1,0 +1,129 @@
+/* src/components/Footer.css */
+
+.main-footer {
+  width: 100%;
+  margin-top: 30px;
+  background-color: #343a40;
+  color: #f8f9fa;
+  padding: 3rem 0;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding-left: 40px;
+}
+
+.footer-section {
+  flex: 1;
+  min-width: 150px;
+}
+
+.footer-section h4 {
+  font-size: 1.1rem;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  color: #ffffff;
+}
+
+.footer-section ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.footer-section ul li {
+  margin-bottom: 0.5rem;
+}
+
+.footer-section a {
+  color: #adb5bd;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.footer-section a:hover {
+  color: #ffffff;
+}
+
+.social-media .social-icons {
+  display: flex;
+  gap: 1rem;
+}
+
+.social-media .social-icons a {
+  font-size: 1.5rem;
+  color: #adb5bd;
+  transition: color 0.3s ease;
+}
+
+.social-media .social-icons a:hover {
+  color: #ffffff;
+}
+
+.footer-bottom {
+  text-align: center;
+  border-top: 1px solid #495057;
+  padding-top: 1rem;
+}
+
+.footer-copyright {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #adb5bd;
+}
+
+/* ------------------ Media Query for Responsiveness ------------------ */
+
+@media (max-width: 768px) {
+  .footer-content {
+    flex-direction: column; /* Stack the main sections vertically */
+    align-items: center; /* Center them horizontally */
+    gap: 1.5rem;
+  }
+
+  .footer-section {
+    min-width: 100%;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-content {
+    flex-direction: column;
+  }
+
+  /* Make the main sections take full width on smaller screens */
+  .footer-section {
+    width: 100%;
+  }
+
+  /* This is the key change to keep them side-by-side */
+  .footer-content .footer-section:nth-child(2),
+  .footer-content .footer-section:nth-child(3) {
+    display: flex; /* Apply flexbox to the Support and Quick Links sections */
+    justify-content: space-around; /* Space them out */
+    align-items: flex-start;
+  }
+
+  .footer-content .footer-section ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-content .footer-section ul li {
+    display: inline-block; /* Display list items side-by-side */
+    margin: 0 5px; /* Add some spacing between them */
+  }
+
+  .social-media .social-icons {
+    justify-content: center; /* Center the social media icons */
+  }
+}
