@@ -12,6 +12,7 @@ import java.math.RoundingMode;
 import java.time.Month;
 import java.time.Year;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PayrollService {
@@ -79,13 +80,35 @@ public class PayrollService {
     }
 
     // 3. Simple CRUD methods (for admin updates if needed)
+
     public Payroll save(Payroll payroll) {
         return payrollRepository.save(payroll);
     }
 
+
+    /**
+     * UPDATE: Saves or updates an existing Payroll object.
+     * This is used by the PUT controller method to apply changes.
+     */
+    public Payroll updatePayroll(Payroll payroll) {
+        // Since the business logic (calculation) is handled by the generate method,
+        // this simple save is used for administrative corrections/updates.
+        return payrollRepository.save(payroll);
+    }
+
+    /**
+     * DELETE: Deletes a specific payroll record by its ID.
+     */
+    public void deletePayroll(Long payrollId) {
+        payrollRepository.deleteById(payrollId);
+    }
+
+
+    //Find All
     public List<Payroll> findAll() {
         return payrollRepository.findAll();
     }
 
 
+    
 }

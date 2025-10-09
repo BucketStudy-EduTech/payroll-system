@@ -74,4 +74,29 @@ public class PayrollController {
     }
 
     // NOTE: You can add PUT/DELETE methods for updating/deleting payroll records here.
+
+    /**
+     * PUT: Update an existing payroll record (for admin corrections)
+     * URL: /api/admin/payroll/{payrollId}
+     * Secured: Must be ADMIN
+     */
+/*//    @PreAuthorize("hasAuthority('ADMIN')")
+    @PutMapping("/{payrollId}")
+    public ResponseEntity<Payroll> updatePayroll(@PathVariable Long payrollId, @RequestBody Payroll payrollDetails) {
+        return payrollService.getPayrollById(payrollId)
+                .map(existingPayroll -> {
+                    // Update allowed administrative correction fields here.
+                    // IMPORTANT: You should NOT recalculate everything here.
+                    existingPayroll.setBasicSalary(payrollDetails.getBasicSalary());
+                    existingPayroll.setAllowances(payrollDetails.getAllowances());
+                    existingPayroll.setDeductions(payrollDetails.getDeductions());
+                    existingPayroll.setTaxAmount(payrollDetails.getTaxAmount());
+                    existingPayroll.setNetSalary(payrollDetails.getNetSalary());
+
+                    Payroll updatedPayroll = payrollService.updatePayroll(existingPayroll);
+                    return ResponseEntity.ok(updatedPayroll);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }*/
+
 }
