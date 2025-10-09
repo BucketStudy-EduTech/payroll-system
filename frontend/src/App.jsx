@@ -2,7 +2,7 @@ import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import EmployeeDashboard from "./pages/Dashboard/Employee";
-import Payslips from "./pages/Payslips/payslip";
+import Payslips from "./pages/Payslips/PayslipViewer.jsx";
 import Attendance from "./pages/Attendence/attendence";
 import Analytics from "./pages/Analytics/analytics";
 import Footer from "./components/Footer/Footer.jsx";
