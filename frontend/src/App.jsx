@@ -7,6 +7,8 @@ import Attendance from "./pages/Attendence/attendence";
 import Analytics from "./pages/Analytics/analytics";
 import Footer from "./components/Footer/Footer.jsx";
 import Admin from "./pages/Dashboard/Admin.jsx";
+import AdminNavbar from "./components/AdminNavbar.jsx";
+
 export default function App() {
   return (
     <Router>
@@ -14,6 +16,7 @@ export default function App() {
         <Navbar />
 
         {/*<Admin /> this is the admin dashboard */}
+        {/*< AdminNavbar/> this is the admin navbar */}
         
         <div className="flex-1 w-full">
           <Routes>
