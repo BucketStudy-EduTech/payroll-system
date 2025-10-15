@@ -2,7 +2,7 @@ package com.payroll.Service;
 
 import com.payroll.Entity.Attendance;
 import com.payroll.Entity.Employee;
-import com.payroll.Exception.ResourceNotFoundException;
+
 import com.payroll.Repository.AttendanceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -30,10 +30,10 @@ public class AttendanceService {
         return attendanceRepository.save(attendance);
     }
     
-    public Attendance findById(Long id) {
+  /*  public Attendance findById(Long id) {
         return attendanceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Attendance record not found with ID: " + id));
-    }
+    }*/
     
     // --- Core Logic for Payroll and Reporting ---
 
@@ -45,7 +45,7 @@ public class AttendanceService {
      * @param month The month (1-12).
      * @return A map summarizing attendance counts (e.g., {PRESENT=20, ABSENT=2, LEAVE=0})
      */
-    public Map<String, Long> getMonthlyAttendanceSummary(Long employeeId, int year, int month) {
+   /* public Map<String, Long> getMonthlyAttendanceSummary(Long employeeId, int year, int month) {
         Employee employee = employeeService.findEmployeeById(employeeId);
         
         // 1. Define the start and end dates of the month
@@ -62,5 +62,5 @@ public class AttendanceService {
                 .collect(Collectors.groupingBy(Attendance::getStatus, Collectors.counting()));
         
         return summary;
-    }
+    }*/
 }

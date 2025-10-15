@@ -22,7 +22,7 @@ public class AttendanceController {
     @Autowired
     private AttendanceService attendanceService;
     
-    @Autowired
+    //@Autowired
     //private AttendanceUploadService uploadService; // Inject new upload service
 
     // --- Admin Panel APIs (API 6) ---
@@ -41,35 +41,35 @@ public class AttendanceController {
     // }
 
     // PUT /api/attendance/{id} (Update attendance manually)
-    @PutMapping("/{id}")
-    public ResponseEntity<Attendance> updateAttendance(
-            @PathVariable Long id, 
-            @RequestBody Attendance updatedAttendance) {
-        
-        Attendance existingRecord = attendanceService.findById(id);
-        
-        existingRecord.setStatus(updatedAttendance.getStatus());
-        existingRecord.setAttendanceDate(updatedAttendance.getAttendanceDate());
-        
-        Attendance savedRecord = attendanceService.saveAttendance(existingRecord);
-        return ResponseEntity.ok(savedRecord);
-    }
-    
+//    @PutMapping("/{id}")
+//    public ResponseEntity<Attendance> updateAttendance(
+//            @PathVariable Long id,
+//            @RequestBody Attendance updatedAttendance) {
+//
+//        Attendance existingRecord = attendanceService.findById(id);
+//
+//        existingRecord.setStatus(updatedAttendance.getStatus());
+//        existingRecord.setAttendanceDate(updatedAttendance.getAttendanceDate());
+//
+//        Attendance savedRecord = attendanceService.saveAttendance(existingRecord);
+//        return ResponseEntity.ok(savedRecord);
+//    }
+//
     // GET /api/attendance (View attendance summaries)
-    @GetMapping("/summary/{employeeId}")
-    public ResponseEntity<Map<String, Long>> getEmployeeMonthlySummary(
-            @PathVariable Long employeeId,
-            @RequestParam int year, 
-            @RequestParam int month) {
-        
-        Map<String, Long> summary = attendanceService.getMonthlyAttendanceSummary(employeeId, year, month);
-        return ResponseEntity.ok(summary);
-    }
+//    @GetMapping("/summary/{employeeId}")
+//    public ResponseEntity<Map<String, Long>> getEmployeeMonthlySummary(
+//            @PathVariable Long employeeId,
+//            @RequestParam int year,
+//            @RequestParam int month) {
+//
+//        Map<String, Long> summary = attendanceService.getMonthlyAttendanceSummary(employeeId, year, month);
+//        return ResponseEntity.ok(summary);
+//    }
     
     // --- Employee Panel API (API 3) ---
 
     // GET /api/attendance/me?month= (View monthly attendance breakdown)
-    @GetMapping("/me")
+   /* @GetMapping("/me")
     public ResponseEntity<Map<String, Long>> getMyMonthlyAttendance(
             @RequestParam int year, 
             @RequestParam int month,
@@ -77,5 +77,5 @@ public class AttendanceController {
         
         Map<String, Long> summary = attendanceService.getMonthlyAttendanceSummary(tempEmployeeId, year, month);
         return ResponseEntity.ok(summary);
-    }
+    }*/
 }
