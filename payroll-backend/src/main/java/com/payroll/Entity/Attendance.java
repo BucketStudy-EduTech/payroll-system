@@ -1,16 +1,10 @@
 package com.payroll.Entity;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -26,22 +20,40 @@ public class Attendance {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long attendanceId;
+    @Column(name = "attendance_id")
+    private Long id;
 
-    // Foreign Key Relationship: Many Attendance records belong to one Employee
-    @ManyToOne(fetch = FetchType.LAZY) // Lazy loading is usually better for lists
-    @JoinColumn(name = "employee_id", nullable = false)
+    // Foreign Key: Many attendance records belong to one employee
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "employee_id", nullable = false) // Use 'employee_id' if that's the column name
     private Employee employee;
 
-    // The specific date of the attendance record
-    @Column(nullable = false)
-    private LocalDate attendanceDate;
+    // Date: Stores the day the attendance was recorded
+    @Column(name = "attendance_date", nullable = false)
+    private LocalDate date;
 
-    // Status: e.g., PRESENT, ABSENT, HALF_DAY, PAID_LEAVE, UNPAID_LEAVE
-    @Column(nullable = false)
-    private String status; 
-    
-    // Optional: for future use in time-based calculations (e.g., total hours worked)
-    // private LocalTime timeIn;
-    // private LocalTime timeOut;
+    // Time: Stores the exact check-in time (includes date and time)
+    @Column(name = "check_in_time", nullable = false)
+    private LocalDateTime checkInTime;
+
+    // Time: Stores the exact check-out time (can be null initially)
+    @Column(name = "check_out_time")
+    private LocalDateTime checkOutTime;
+
+    // Status: Suggested field to flag if the attendance was Late, On Time, etc.
+    @Enumerated(EnumType.STRING)
+    private AttendanceStatus status;
+
+    /**
+     * Helper method to calculate duration in hours.
+     * This is useful for analytics but does not need to be stored in DB.
+     */
+    @Transient // This field will NOT be mapped to the database
+    public long getWorkDurationHours() {
+        if (checkInTime != null && checkOutTime != null) {
+            // Calculate difference in hours
+            return ChronoUnit.HOURS.between(checkInTime, checkOutTime);
+        }
+        return 0;
+    }
 }

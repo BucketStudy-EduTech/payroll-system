@@ -56,9 +56,9 @@ public class Employee {
 
     // --- 3. ATTENDANCE MAPPING ---
     // MAPPING: One Employee has Many Attendance Records
-    // @OneToMany(mappedBy = "employee", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    // @JsonIgnore // Prevents infinite recursion when serializing Employee to JSON
-    // private List<Attendance> attendanceRecords;
+    @OneToMany(mappedBy = "employee", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore // Prevents infinite recursion when serializing Employee to JSON
+    private List<Attendance> attendanceRecords;
 
     
     public void setPayrollRecords(List<Payroll> payrollRecords) {
