@@ -23,12 +23,15 @@ public class PayrollService {
     @Autowired
     private EmployeeRepository employeeRepository;
 
+    @Autowired
+    private AttendanceService attendanceService;
+
     // Define Constants (These can be moved to application.properties later)
     private static final BigDecimal MONTHS_PER_YEAR = new BigDecimal(12);
     private static final BigDecimal TAX_RATE_PERCENT = new BigDecimal("0.10"); // Example: 10% Flat Tax
 
     // 1. Core Logic: Calculate and Save Payroll
-    public Payroll generateMonthlyPayroll(Long empId, Month month, Year year, Double attendancePercentage) {
+    public Payroll generateMonthlyPayroll(Long empId, Month month, Year year) {
 
         Employee employee = employeeRepository.findById(empId)
                 .orElseThrow(() -> new RuntimeException("Employee not found with ID: " + empId));
@@ -38,11 +41,14 @@ public class PayrollService {
             throw new RuntimeException("Payroll already processed for this employee for the given month/year.");
         }
 
+        // 💡 INTEGRATION POINT 1: Fetch the calculated attendance percentage
+        Double attendancePercentage = attendanceService.calculateAttendancePercentage(empId, month, year);
+
         // --- CALCULATION STEPS ---
         BigDecimal annualCtc = employee.getEmpCtc();
         BigDecimal grossMonthlySalary = annualCtc.divide(MONTHS_PER_YEAR, 2, RoundingMode.HALF_UP);
 
-        // Step 1: Adjust for Attendance
+        // Step 1: Adjust for Attendance (Use the calculated percentage)
         BigDecimal attendanceFactor = new BigDecimal(attendancePercentage);
         BigDecimal payableGross = grossMonthlySalary.multiply(attendanceFactor).setScale(2, RoundingMode.HALF_UP);
 

@@ -91,8 +91,7 @@ public class PayrollController {
             Payroll newPayroll = payrollService.generateMonthlyPayroll(
                     payrollRequest.getEmpId(),
                     payrollRequest.getMonth(),
-                    payrollRequest.getYear(),
-                    payrollRequest.getAttendancePercentage()
+                    payrollRequest.getYear()
             );
 
             // NOTE: Here you would also call the Payslip PDF Generation and Email Service

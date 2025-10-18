@@ -7,7 +7,7 @@ public class PayrollRequest {
     private Long empId;
     private Month month;
     private Year year;
-    private Double attendancePercentage;
+//    private Double attendancePercentage;
 
     public Long getEmpId() {
         return empId;
@@ -33,11 +33,11 @@ public class PayrollRequest {
         this.year = year;
     }
 
-    public Double getAttendancePercentage() {
-        return attendancePercentage;
-    }
-
-    public void setAttendancePercentage(Double attendancePercentage) {
-        this.attendancePercentage = attendancePercentage;
-    }
+//    public Double getAttendancePercentage() {
+//        return attendancePercentage;
+//    }
+//
+//    public void setAttendancePercentage(Double attendancePercentage) {
+//        this.attendancePercentage = attendancePercentage;
+//    }
 }
