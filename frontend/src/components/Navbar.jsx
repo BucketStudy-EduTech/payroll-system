@@ -61,7 +61,7 @@ export default function Navbar() {
             P
           </div>
           <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
-            PayrollPro
+            Bucket Study
           </h1>
         </div>
 
