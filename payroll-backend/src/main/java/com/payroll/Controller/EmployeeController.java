@@ -1,11 +1,17 @@
 package com.payroll.Controller;
 
 
+import com.payroll.DTO.EmployeeRegistrationDto;
 import com.payroll.Entity.Employee;
+import com.payroll.Entity.Role;
+import com.payroll.Entity.User;
 import com.payroll.Service.EmployeeService;
+import com.payroll.Service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -16,24 +22,68 @@ public class EmployeeController {
     @Autowired
     private EmployeeService employeeService;
 
+    @Autowired
+    private UserService userService;
+
     // POST: Create a new Employee
+    @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping
-    public ResponseEntity<Employee> createEmployee(@RequestBody Employee employee) {
-        // NOTE: In a real app, you must ensure the 'department' field in the Employee object
-        // correctly references an existing Department ID before saving.
-        Employee savedEmployee = employeeService.saveEmployee(employee);
+    public ResponseEntity<Employee> createEmployee(@RequestBody EmployeeRegistrationDto registrationDto) {
+
+        // 1. Employee Entity Prepare karein (Manual Copying)
+        Employee newEmployee = new Employee();
+
+        // 💥 Manual DTO to Entity Mapping
+        newEmployee.setEmpEmail(registrationDto.getUsername());
+        newEmployee.setEmpFullname(registrationDto.getEmpFullname());
+        newEmployee.setEmpCtc(registrationDto.getEmpCtc());
+        newEmployee.setEmpDOJ(registrationDto.getEmpDOJ());
+
+        // NOTE: Assuming the DTO correctly carries the Department Entity/ID
+        newEmployee.setDepartment(registrationDto.getDepartment());
+
+        // 2. Employee Master Data Save karein (This populates the empId)
+        Employee savedEmployee = employeeService.saveEmployee(newEmployee);
+
+        // 3. User Account Create karein (Registration)
+        // This links the new User account (Role: EMPLOYEE) to the saved Employee record.
+        userService.registerNewUser(
+                registrationDto.getUsername(),
+                registrationDto.getPassword(),
+                Role.EMPLOYEE, // Role is always EMPLOYEE for this API
+                savedEmployee
+        );
+
         return new ResponseEntity<>(savedEmployee, HttpStatus.CREATED);
     }
 
     // GET: Get all Employees
+    @PreAuthorize("hasAuthority('ADMIN')")
     @GetMapping
     public ResponseEntity<List<Employee>> getAllEmployees() {
         return ResponseEntity.ok(employeeService.getAllEmployees());
     }
 
-    // GET: Get Employee by ID
+
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<Employee> getEmployeeById(@PathVariable Long id) {
+
+        // 1. Ownership Check: Logged-in user ki details nikaalein
+        User currentUser = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+
+        // 2. Authorization Logic:
+        // Agar user EMPLOYEE hai, aur requested ID (id) uske apne ID se match nahi karta...
+        if (currentUser.getRole() == Role.EMPLOYEE &&
+                currentUser.getEmployee() != null &&
+                !currentUser.getEmployee().getEmpId().equals(id)) {
+
+            // ... toh access deny kar dein.
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build(); // 403 Forbidden
+        }
+        // Note: Admin hamesha pass hoga.
+
+        // 3. Data Retrieval (only runs if authorization passes)
         return employeeService.getEmployeeById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -41,6 +91,7 @@ public class EmployeeController {
 
     // PUT: Update Employee
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Employee> updateEmployee(@PathVariable Long id, @RequestBody Employee employeeDetails) {
         return employeeService.getEmployeeById(id)
                 .map(existingEmployee -> {
@@ -59,6 +110,7 @@ public class EmployeeController {
 
     // DELETE: Delete Employee
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
         if (employeeService.getEmployeeById(id).isPresent()) {
             employeeService.deleteEmployee(id);

@@ -9,6 +9,7 @@ import com.payroll.Service.EmployeeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,6 +32,7 @@ public class AttendanceController {
      * Note: Iske liye hum sirf empId ko request body mein lenge.
      */
     @PostMapping("/check-in")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<Attendance> checkIn(@RequestBody CheckInOutRequest request) {
         try {
             Attendance record = attendanceService.recordCheckIn(request.getEmpId());
@@ -46,6 +48,7 @@ public class AttendanceController {
      * URL: /api/attendance/check-out
      */
     @PostMapping("/check-out")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<Attendance> checkOut(@RequestBody CheckInOutRequest request) {
         try {
             Attendance record = attendanceService.recordCheckOut(request.getEmpId());
@@ -63,7 +66,7 @@ public class AttendanceController {
      */
     // Is method ko Admin-specific path par map karein
     @GetMapping("/admin/employee/{empId}")
-    // @PreAuthorize("hasAuthority('ADMIN')") <-- Security ke baad isko uncomment karein
+    @PreAuthorize("hasAuthority('ADMIN')")  //<-- Security ke baad isko uncomment karein
     public ResponseEntity<List<Attendance>> getEmployeeAttendanceHistory(@PathVariable Long empId) {
         // Sirf Employee existence check karne ke liye
         Optional<Employee> employee = employeeService.getEmployeeById(empId);

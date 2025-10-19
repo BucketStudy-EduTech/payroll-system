@@ -2,9 +2,11 @@ package com.payroll.Controller;
 
 
 import com.payroll.DTO.PayrollRequest;
+import com.payroll.Entity.Employee;
 import com.payroll.Entity.Payroll;
 import com.payroll.Service.PayrollService;
 
+import com.payroll.Service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
@@ -13,10 +15,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 //import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.security.Principal;
 import java.time.Month;
 import java.time.Year;
 import java.util.List;
@@ -28,63 +32,18 @@ public class PayrollController {
     @Autowired
     private PayrollService payrollService;
 
-
-
-    /**
-     * GET: Calculate/Generate Payslip on-the-fly and stream the PDF directly.
-     * This method replaces both the disk-storage POST /generate and the GET /download/{filename}
-     * URL: /api/admin/payroll/payslip?empId=1&month=OCTOBER&year=2025
-     */
-  /*  @GetMapping("/payslip")
-    public ResponseEntity<byte[]> streamPayslip(
-            @RequestParam Long empId,
-            @RequestParam Month month,
-            @RequestParam Year year,
-            @RequestParam(defaultValue = "1.0") Double attendancePercentage
-    ) {
-        try {
-            // 1. Calculate and save the payroll record (if it doesn't exist)
-            // NOTE: We need to slightly adjust the service to handle whether to re-generate or just fetch the existing calculation
-            Payroll payrollRecord = payrollService.generateMonthlyPayroll(
-                    empId, month, year, attendancePercentage
-            );
-
-            // 2. Generate PDF bytes from the calculated record (in memory)
-            byte[] pdfBytes = payslipService.generatePayslipPdfBytes(payrollRecord);
-
-            // 3. Set headers for streaming the file back
-            String filename = payrollRecord.getEmployee().getEmpId() + "_" + month.toString() + "_" + year.getValue() + ".pdf";
-
-            return ResponseEntity.ok()
-                    // Set Content-Disposition to force download with a filename
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                    // Set Content-Type to application/pdf
-                    .contentType(MediaType.APPLICATION_PDF)
-                    // The body is the PDF byte array
-                    .body(pdfBytes);
-
-        } catch (RuntimeException | IOException e) {
-            // Handle errors like Employee not found, calculation failure, or I/O failure
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-
-
-
-*/
-
-
-
-
+    @Autowired
+    private UserService userService;
 
     /**
      * POST: Generate and Save Monthly Payroll
      * URL: /api/admin/payroll/generate
      * Secured: Must be ADMIN
      */
-//    @PreAuthorize("hasAuthority('ADMIN')")
+
     //this one will return the json object
     @PostMapping("/generate")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Payroll> generatePayroll(@RequestBody PayrollRequest payrollRequest) {
         try {
             // Calls the core calculation logic in the service layer
@@ -104,32 +63,6 @@ public class PayrollController {
     }
 
 
-    //this one will return the pdf object as a payslip
-   /* @PostMapping("/generate")
-// ...
-    public ResponseEntity<Payroll> generatePayroll(@RequestBody PayrollRequest payrollRequest) {
-        try {
-            Payroll newPayroll = payrollService.generateMonthlyPayroll(
-                    // ... parameters ...
-                    payrollRequest.getEmpId(),
-                    payrollRequest.getMonth(),
-                    payrollRequest.getYear(),
-                    payrollRequest.getAttendancePercentage()
-            );
-
-            // 💡 NEW STEP: Generate PDF after calculation
-            String filename = payslipService.createPayslip(newPayroll);
-
-            // IMPORTANT: Update the PDF link in the payroll record and save it to the DB
-            newPayroll.setPdfLink(filename);
-            payrollService.save(newPayroll); // Use the simple save method to update the link
-
-            return new ResponseEntity<>(newPayroll, HttpStatus.CREATED);
-        } catch (RuntimeException | FileNotFoundException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        }
-    }*/
-
     /**
      * GET: Get all payroll records (for Admin Dashboard view)
      * URL: /api/admin/payroll
@@ -137,6 +70,7 @@ public class PayrollController {
      */
 //    @PreAuthorize("hasAuthority('ADMIN')")
     @GetMapping
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<List<Payroll>> getAllPayrollRecords() {
         return ResponseEntity.ok(payrollService.findAll());
     }
@@ -146,8 +80,9 @@ public class PayrollController {
      * URL: /api/admin/payroll/employee/{empId}
      * Secured: Must be ADMIN
      */
-//    @PreAuthorize("hasAuthority('ADMIN')")
+
     @GetMapping("/employee/{empId}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<List<Payroll>> getPayrollByEmployeeId(@PathVariable Long empId) {
         List<Payroll> records = payrollService.getPayrollByEmployeeId(empId);
         if (records.isEmpty()) {
@@ -156,39 +91,34 @@ public class PayrollController {
         return ResponseEntity.ok(records);
     }
 
-    /**
-     * GET: Serves the PDF payslip for download/view
-     * URL: /api/payslip/download/{filename}
-     * Secured: Needs authentication later, but accessible for testing now.
-     */
-    /*@GetMapping("/download/{filename}")
-    public ResponseEntity<Resource> downloadPayslip(@PathVariable String filename, HttpServletRequest request) {
+
+    @GetMapping("/employee/payslip/self")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'EMPLOYEE')")
+    public ResponseEntity<Payroll> getMyPayslip(
+            Principal principal,
+            // Add parameters for the month/year the user wants to see
+            @RequestParam Month month,
+            @RequestParam Year year
+    ) {
         try {
-            Resource resource = payslipService.loadPayslipAsResource(filename);
+            // 1. Get the current logged-in user's email/username
+            String username = principal.getName();
 
-            // Determine content type
-            String contentType = request.getServletContext().getMimeType(resource.getFile().getAbsolutePath());
-            if (contentType == null) {
-                contentType = "application/pdf";
-            }
+            // 2. Find the Employee ID linked to this username
+            Employee employee = userService.getEmployeeByUsername(username);
+            Long empId = employee.getEmpId(); // Get the ID
 
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(contentType))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"")
-                    .body(resource);
-        } catch (RuntimeException |
-                 IOException e) {
-            return ResponseEntity.notFound().build();
+            // 3. Call the payroll calculation method (which saves the record if it doesn't exist)
+            Payroll payrollRecord = payrollService.generateMonthlyPayroll(empId, month, year);
+
+            // 4. Return the calculated data
+            return ResponseEntity.ok(payrollRecord);
+
+        } catch (RuntimeException e) {
+            // Handle custom exceptions (e.g., User not linked, Payroll already exists)
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
         }
     }
-*/
-
-
-
-
-
-
-
 
 
     // NOTE: You can add PUT/DELETE methods for updating/deleting payroll records here.

@@ -6,6 +6,7 @@ import com.payroll.Service.DepartmentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -18,6 +19,7 @@ public class DepartmentController {
 
     // POST: Create new Department
     @PostMapping
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Department> createDepartment(@RequestBody Department department) {
         Department savedDept = departmentService.saveDepartment(department);
         return new ResponseEntity<>(savedDept, HttpStatus.CREATED);
@@ -25,6 +27,7 @@ public class DepartmentController {
 
     // GET: Get all Departments
     @GetMapping
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<List<Department>> getAllDepartments() {
         List<Department> departments = departmentService.getAllDepartments();
         return ResponseEntity.ok(departments);
@@ -32,6 +35,7 @@ public class DepartmentController {
 
     // GET: Get Department by ID
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Department> getDepartmentById(@PathVariable Long id) {
         return departmentService.getDepartmentById(id)
                 .map(ResponseEntity::ok)
@@ -40,6 +44,7 @@ public class DepartmentController {
 
     // PUT: Update Department
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Department> updateDepartment(@PathVariable Long id, @RequestBody Department departmentDetails) {
         return departmentService.getDepartmentById(id)
                 .map(existingDept -> {
@@ -53,6 +58,7 @@ public class DepartmentController {
 
     // DELETE: Delete Department
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Void> deleteDepartment(@PathVariable Long id) {
         if (departmentService.getDepartmentById(id).isPresent()) {
             departmentService.deleteDepartment(id);

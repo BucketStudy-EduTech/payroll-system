@@ -51,9 +51,6 @@ public class Employee {
     @JsonIgnore // <--- ADD THIS ANNOTATION
     private List<Payroll> payrollRecords;
 
-    public List<Payroll> getPayrollRecords() {
-        return payrollRecords;
-    }
 
     // --- 3. ATTENDANCE MAPPING ---
     // MAPPING: One Employee has Many Attendance Records
@@ -61,7 +58,11 @@ public class Employee {
     @JsonIgnore // Prevents infinite recursion when serializing Employee to JSON
     private List<Attendance> attendanceRecords;
 
-    
+    public List<Payroll> getPayrollRecords() {
+        return payrollRecords;
+    }
+
+
     public void setPayrollRecords(List<Payroll> payrollRecords) {
         this.payrollRecords = payrollRecords;
     }
