@@ -26,12 +26,12 @@ public class JwtTokenProvider {
     @Value("${app.jwt-expiration-milliseconds}")
     private long jwtExpirationDate;
 
-    // generate JWT token
+    // Generate JWT token with roles
     public String generateToken(Authentication authentication) {
         String username = authentication.getName();
         
-        // Extract roles from authentication
-        String roles = authentication.getAuthorities().stream()
+        // Extract roles/authorities
+        String authorities = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.joining(","));
 
@@ -40,7 +40,7 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .setSubject(username)
-                .claim("roles", roles) // ✅ ADD ROLES TO TOKEN
+                .claim("roles", authorities) // ✅ ADD ROLES TO TOKEN
                 .setIssuedAt(new Date())
                 .setExpiration(expireDate)
                 .signWith(key())
@@ -51,7 +51,7 @@ public class JwtTokenProvider {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
     }
 
-    // get username from JWT token
+    // Get username from JWT token
     public String getUsername(String token) {
         Claims claims = Jwts.parserBuilder()
                 .setSigningKey(key())
@@ -61,7 +61,7 @@ public class JwtTokenProvider {
         return claims.getSubject();
     }
 
-    // get roles from JWT token
+    // Get roles from JWT token
     public String getRoles(String token) {
         Claims claims = Jwts.parserBuilder()
                 .setSigningKey(key())
@@ -71,7 +71,7 @@ public class JwtTokenProvider {
         return claims.get("roles", String.class);
     }
 
-    // validate JWT token
+    // Validate JWT token
     public boolean validateToken(String token) {
         try {
             Jwts.parserBuilder()

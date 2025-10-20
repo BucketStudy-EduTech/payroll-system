@@ -1,7 +1,7 @@
 package com.payroll.Controller;
 
-
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,6 +22,7 @@ import com.payroll.DTO.EmployeeRegistrationDto;
 import com.payroll.Entity.Employee;
 import com.payroll.Entity.Role;
 import com.payroll.Entity.User;
+import com.payroll.Repository.UserRepository; // ADD THIS IMPORT
 import com.payroll.Service.EmployeeService;
 import com.payroll.Service.UserService;
 
@@ -35,6 +36,9 @@ public class EmployeeController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired // ADD THIS
+    private UserRepository userRepository;
 
     // POST: Create a new Employee
     @PreAuthorize("hasAuthority('ADMIN')")
@@ -119,14 +123,45 @@ public class EmployeeController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // DELETE: Delete Employee
+    // DELETE: Delete Employee - FIXED VERSION
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
-        if (employeeService.getEmployeeById(id).isPresent()) {
-            employeeService.deleteEmployee(id);
-            return ResponseEntity.noContent().build();
+        System.out.println("🗑️ Attempting to delete employee with ID: " + id);
+        
+        Optional<Employee> employeeOptional = employeeService.getEmployeeById(id);
+        
+        if (employeeOptional.isPresent()) {
+            try {
+                Employee employee = employeeOptional.get();
+                String employeeEmail = employee.getEmpEmail();
+                
+                // Try to delete user account first (if exists)
+                try {
+                    Optional<User> userOptional = userRepository.findByUsername(employeeEmail);
+                    if (userOptional.isPresent()) {
+                        userRepository.delete(userOptional.get());
+                        System.out.println("✅ Deleted user account: " + employeeEmail);
+                    } else {
+                        System.out.println("ℹ️ No user account found for: " + employeeEmail);
+                    }
+                } catch (Exception userError) {
+                    System.out.println("⚠️ Error deleting user account: " + userError.getMessage());
+                }
+                
+                // Now delete the employee
+                employeeService.deleteEmployee(id);
+                System.out.println("✅ Employee deleted successfully: " + id);
+                return ResponseEntity.noContent().build();
+                
+            } catch (Exception e) {
+                System.err.println("❌ Error deleting employee: " + e.getMessage());
+                e.printStackTrace();
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            }
+        } else {
+            System.out.println("❌ Employee not found: " + id);
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.notFound().build();
     }
 }
