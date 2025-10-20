@@ -16,7 +16,7 @@ import Footer from "./components/Footer/Footer";
 
 // Simple AppContent without complex logic
 function AppContent() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, isAdmin, loading } = useAuth();
 
   if (loading) {
     return (
@@ -40,12 +40,14 @@ function AppContent() {
           {/* Public Route */}
           <Route path="/" element={<LandingPage />} />
           
-          {/* Employee Routes */}
+          {/* Redirect to appropriate dashboard based on role */}
           <Route path="/dashboard" element={
             <ProtectedRoute>
-              <EmployeeDashboard />
+              {isAdmin ? <AdminDashboard /> : <EmployeeDashboard />}
             </ProtectedRoute>
           } />
+          
+          {/* Employee Routes */}
           <Route path="/payslips" element={
             <ProtectedRoute>
               <Payslips />
@@ -74,7 +76,7 @@ function AppContent() {
             </ProtectedRoute>
           } />
 
-          {/* Redirect authenticated users to their dashboard */}
+          {/* Redirect authenticated users to appropriate dashboard */}
           <Route path="*" element={
             isAuthenticated ? 
               <Navigate to="/dashboard" replace /> : 

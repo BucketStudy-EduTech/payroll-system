@@ -1,86 +1,139 @@
+// contexts/AuthContext.jsx
+import React, { createContext, useState, useContext, useEffect } from 'react';
 
-/* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useState, useContext, useEffect } from "react";
+// JWT decoding utility
+const decodeJWT = (token) => {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch (error) {
+    console.error('Error decoding JWT:', error);
+    return null;
+  }
+};
 
 const AuthContext = createContext();
-export const useAuth = () => useContext(AuthContext);
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
 
 export const AuthProvider = ({ children }) => {
-  const [authState, setAuthState] = useState({
-    user: null,
-    token: null,
-    loading: true
-  });
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const user = localStorage.getItem("user");
-    
-    console.log("🔍 Auth Initialization:", { token, user });
+    const token = localStorage.getItem('token');
+    const savedUser = localStorage.getItem('user');
 
-    if (token && user) {
+    if (token && savedUser) {
       try {
-        setAuthState({
-          user: JSON.parse(user),
-          token: token,
-          loading: false
-        });
+        const userData = JSON.parse(savedUser);
+        const decodedToken = decodeJWT(token);
+        
+        if (decodedToken) {
+          setUser(userData);
+          setIsAuthenticated(true);
+          
+          // Extract role from token
+          const userRole = extractRoleFromToken(decodedToken);
+          setIsAdmin(userRole === 'ADMIN');
+        }
       } catch (error) {
-        console.error("❌ Error parsing user data:", error);
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        setAuthState({ user: null, token: null, loading: false });
+        console.error('Error restoring auth state:', error);
+        logout();
       }
-    } else {
-      setAuthState({ user: null, token: null, loading: false });
     }
+    setLoading(false);
   }, []);
 
-  const login = (userData, authToken) => {
-    console.log("✅ Login called:", userData);
+  // Function to extract role from token
+  const extractRoleFromToken = (decodedToken) => {
+    console.log('🔍 Decoded Token for role extraction:', decodedToken);
     
-    const newAuthState = {
-      user: userData,
-      token: authToken,
-      loading: false
+    // Check different possible locations for role
+    if (decodedToken.roles) {
+      // Handle comma-separated roles: "ROLE_ADMIN,ROLE_USER" or "ADMIN,EMPLOYEE"
+      const roles = decodedToken.roles.split(',');
+      const adminRole = roles.find(role => 
+        role.includes('ADMIN') || role === 'ADMIN' || role === 'ROLE_ADMIN'
+      );
+      return adminRole ? 'ADMIN' : 'EMPLOYEE';
+    }
+    
+    if (decodedToken.role) {
+      return decodedToken.role;
+    }
+    
+    if (decodedToken.authorities) {
+      const authorities = Array.isArray(decodedToken.authorities) 
+        ? decodedToken.authorities 
+        : [decodedToken.authorities];
+      const adminAuthority = authorities.find(auth => 
+        auth.includes('ADMIN') || auth === 'ADMIN' || auth === 'ROLE_ADMIN'
+      );
+      return adminAuthority ? 'ADMIN' : 'EMPLOYEE';
+    }
+    
+    // Default to EMPLOYEE if no role found
+    return 'EMPLOYEE';
+  };
+
+  const login = (userData, token) => {
+    const decodedToken = decodeJWT(token);
+    console.log('🔐 Decoded JWT Token:', decodedToken);
+    
+    const userRole = extractRoleFromToken(decodedToken);
+    
+    const userWithRole = {
+      ...userData,
+      role: userRole,
+      // Store the full decoded token for debugging
+      _decodedToken: decodedToken
     };
+
+    setUser(userWithRole);
+    setIsAuthenticated(true);
+    setIsAdmin(userRole === 'ADMIN');
     
-    setAuthState(newAuthState);
-    localStorage.setItem("token", authToken);
-    localStorage.setItem("user", JSON.stringify(userData));
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(userWithRole));
     
-    console.log("🔁 Auth State Updated:", newAuthState);
+    console.log('✅ Login successful. User role:', userRole, 'Is Admin:', userRole === 'ADMIN');
   };
 
   const logout = () => {
-    console.log("🚪 Logout called");
-    setAuthState({ user: null, token: null, loading: false });
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    setUser(null);
+    setIsAuthenticated(false);
+    setIsAdmin(false);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
   };
 
-  const isAuthenticated = !!authState.user && !!authState.token;
-  const isAdmin = authState.user?.roles?.includes("ROLE_ADMIN") || authState.user?.role === "ROLE_ADMIN";
-
-  console.log("📊 Current Auth State:", { 
-    user: authState.user, 
-    isAuthenticated, 
+  const value = {
+    user,
+    isAuthenticated,
     isAdmin,
-    loading: authState.loading 
-  });
+    loading,
+    login,
+    logout
+  };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user: authState.user,
-        token: authState.token,
-        login,
-        logout,
-        isAuthenticated,
-        isAdmin,
-        loading: authState.loading,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

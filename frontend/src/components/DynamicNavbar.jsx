@@ -43,6 +43,7 @@ const ChevronDownIcon = ({ isOpen }) => (
   </svg>
 );
 
+
 export default function DynamicNavbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -78,6 +79,12 @@ export default function DynamicNavbar() {
 
   const navLinks = isAdmin ? adminLinks : employeeLinks;
   const currentPath = location.pathname;
+
+  useEffect(() => {
+    console.log('🔄 Navbar - User:', user);
+    console.log('🔄 Navbar - Is Admin:', isAdmin);
+    console.log('🔄 Navbar - User Role:', user?.role);
+  }, [user, isAdmin]);
 
   // Close profile dropdown when clicking outside
   useEffect(() => {
