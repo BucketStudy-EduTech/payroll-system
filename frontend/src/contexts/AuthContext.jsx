@@ -61,59 +61,73 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Function to extract role from token
-  const extractRoleFromToken = (decodedToken) => {
-    console.log('🔍 Decoded Token for role extraction:', decodedToken);
+  // contexts/AuthContext.jsx - Update the extractRoleFromToken function
+const extractRoleFromToken = (decodedToken) => {
+  console.log('🔍 Decoded Token for role extraction:', decodedToken);
+  
+  // Check for roles in the token
+  if (decodedToken.roles) {
+    // Handle comma-separated roles: "ROLE_ADMIN" or "ADMIN"
+    const roles = decodedToken.roles.split(',');
+    console.log('🎭 Roles found in token:', roles);
     
-    // Check different possible locations for role
-    if (decodedToken.roles) {
-      // Handle comma-separated roles: "ROLE_ADMIN,ROLE_USER" or "ADMIN,EMPLOYEE"
-      const roles = decodedToken.roles.split(',');
-      const adminRole = roles.find(role => 
-        role.includes('ADMIN') || role === 'ADMIN' || role === 'ROLE_ADMIN'
-      );
-      return adminRole ? 'ADMIN' : 'EMPLOYEE';
-    }
+    // Check if any role contains ADMIN
+    const hasAdminRole = roles.some(role => 
+      role === 'ADMIN' || 
+      role === 'ROLE_ADMIN' || 
+      role.includes('ADMIN')
+    );
     
-    if (decodedToken.role) {
-      return decodedToken.role;
-    }
-    
-    if (decodedToken.authorities) {
-      const authorities = Array.isArray(decodedToken.authorities) 
-        ? decodedToken.authorities 
-        : [decodedToken.authorities];
-      const adminAuthority = authorities.find(auth => 
-        auth.includes('ADMIN') || auth === 'ADMIN' || auth === 'ROLE_ADMIN'
-      );
-      return adminAuthority ? 'ADMIN' : 'EMPLOYEE';
-    }
-    
-    // Default to EMPLOYEE if no role found
-    return 'EMPLOYEE';
-  };
+    return hasAdminRole ? 'ADMIN' : 'EMPLOYEE';
+  }
+  
+  // Fallback: Check specific email for admin (temporary fix)
+  if (decodedToken.sub === 'admin@payroll.com') {
+    return 'ADMIN';
+  }
+  
+  // Default to EMPLOYEE if no role found
+  return 'EMPLOYEE';
+};
 
   const login = (userData, token) => {
-    const decodedToken = decodeJWT(token);
-    console.log('🔐 Decoded JWT Token:', decodedToken);
-    
-    const userRole = extractRoleFromToken(decodedToken);
-    
-    const userWithRole = {
-      ...userData,
-      role: userRole,
-      // Store the full decoded token for debugging
-      _decodedToken: decodedToken
-    };
-
-    setUser(userWithRole);
-    setIsAuthenticated(true);
-    setIsAdmin(userRole === 'ADMIN');
-    
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(userWithRole));
-    
-    console.log('✅ Login successful. User role:', userRole, 'Is Admin:', userRole === 'ADMIN');
+  const decodedToken = decodeJWT(token);
+  console.log('🔐 Full Decoded JWT Token:', decodedToken);
+  
+  let userRole = 'EMPLOYEE';
+  
+  // TEMPORARY FIX: Manual admin detection
+  if (userData.email === 'admin@payroll.com' || userData.username === 'admin@payroll.com') {
+    userRole = 'ADMIN';
+  }
+  
+  // Also check token subject
+  if (decodedToken && decodedToken.sub === 'admin@payroll.com') {
+    userRole = 'ADMIN';
+  }
+  
+  console.log('🎭 Determined user role:', userRole);
+  
+  const userWithRole = {
+    ...userData,
+    role: userRole,
+    _decodedToken: decodedToken // for debugging
   };
+
+  setUser(userWithRole);
+  setIsAuthenticated(true);
+  setIsAdmin(userRole === 'ADMIN');
+  
+  localStorage.setItem('token', token);
+  localStorage.setItem('user', JSON.stringify(userWithRole));
+  
+  console.log('✅ Login successful. User role:', userRole, 'Is Admin:', userRole === 'ADMIN');
+  
+  // Force page reload to ensure all components get the updated auth state
+  setTimeout(() => {
+    window.location.reload();
+  }, 100);
+};
 
   const logout = () => {
     setUser(null);

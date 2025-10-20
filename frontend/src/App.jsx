@@ -10,6 +10,7 @@ import EmployeeDashboard from "./pages/Dashboard/Employee";
 import Payslips from "./pages/Payslips/PayslipViewer";
 import Attendance from "./pages/Attendence/attendence";
 import Analytics from "./pages/Analytics/analytics";
+import AdminEmployees from "./pages/Employee Management/AdminEmployees";
 import AdminDepartment from "./pages/Department/AdminDepartment";
 import DynamicNavbar from "./components/DynamicNavbar";
 import Footer from "./components/Footer/Footer";
@@ -73,6 +74,12 @@ function AppContent() {
           <Route path="/admin/department" element={
             <ProtectedRoute requireAdmin={true}>
               <AdminDepartment />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/admin/employees" element={
+            <ProtectedRoute requireAdmin={true}>
+              <AdminEmployees />
             </ProtectedRoute>
           } />
 
