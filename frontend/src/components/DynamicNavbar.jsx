@@ -65,7 +65,7 @@ export default function DynamicNavbar() {
   const adminLinks = [
     { name: "Dashboard", path: "/admin/dashboard" },
     { name: "Employees", path: "/admin/employees" },
-    { name: "Payroll", path: "/admin/payroll" },
+    { name: "Payroll", path: "/admin/payrolls" },
     { name: "Department", path: "/admin/department" },
     { name: "Analytics", path: "/admin/analytics" },
   ];

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import './payroll_list.css'; 
-import PayrollDetails from './PayrollDetails'; // Import the second component
 
 // Sample data
 const initialPayrollData = [
@@ -13,7 +12,7 @@ const initialPayrollData = [
   { id: 5, employeeName: 'Vikram Singh', department: 'HR', month: 'March', grossSalary: 62000, netSalary: 51000, status: 'Credited' },
 ];
 
-function App() {
+function Pay() {
   const [payrollData, setPayrollData] = useState(initialPayrollData);
   const [filteredData, setFilteredData] = useState(initialPayrollData);
 
@@ -188,12 +187,11 @@ function App() {
           </table>
         </div>
         
-        {/* The PayrollDetails component will get its own animation class */}
-        <PayrollDetails />
+  {/* PayrollDetails component removed: was undefined */}
         
       </div>
     </div>
   );
 }
 
-export default App;
+export default Pay;
