@@ -7,7 +7,9 @@ Contributors
 
 ⚙️ Tech Stack & Architecture
 Component	Technology	Purpose
+
 Framework	Spring Boot (Java)	Provides RESTful API infrastructure.
+
 Database	MySQL	Persistent storage for all entities (via XAMPP/Local).
 ORM	Spring Data JPA / Hibernate	Manages database mapping and transactions.
 Security	JWT (JSON Web Tokens)	Stateless authentication and authorization.
