@@ -1,37 +1,55 @@
 package com.payroll.Controller;
 
-import com.payroll.DTO.MonthlySalarySummary;
-import com.payroll.Service.AnalyticsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Year;
-import java.util.List;
+import com.payroll.DTO.EmployeeAnalyticsDTO;
+import com.payroll.Service.AnalyticsService;
 
 @RestController
-@RequestMapping("/api/admin/analytics")
+@CrossOrigin(origins = "http://localhost:5173")
+@RequestMapping("/api/analytics")
 public class AnalyticsController {
 
     @Autowired
     private AnalyticsService analyticsService;
 
     /**
-     * GET: Provides monthly salary aggregation data for charts.
-     * URL: /api/admin/analytics/salary-summary?year=2025
-     * Secured: Must be ADMIN.
+     * GET: Get comprehensive analytics for current employee
+     * URL: /api/analytics/employee
      */
-    @PreAuthorize("hasAuthority('ADMIN')")
-    @GetMapping("/salary-summary")
-    public ResponseEntity<List<MonthlySalarySummary>> getSalarySummary(@RequestParam Year year) {
-
-        List<MonthlySalarySummary> summary = analyticsService.getMonthlySalaryAnalytics(year);
-
-        if (summary.isEmpty()) {
-            return ResponseEntity.noContent().build();
+    @GetMapping("/employee")
+    @PreAuthorize("hasAuthority('EMPLOYEE')")
+    public ResponseEntity<EmployeeAnalyticsDTO> getEmployeeAnalytics() {
+        try {
+            String username = SecurityContextHolder.getContext().getAuthentication().getName();
+            EmployeeAnalyticsDTO analytics = analyticsService.getEmployeeAnalytics(username);
+            return ResponseEntity.ok(analytics);
+        } catch (Exception e) {
+            System.err.println("Error fetching employee analytics: " + e.getMessage());
+            return ResponseEntity.internalServerError().build();
         }
+    }
 
-        return ResponseEntity.ok(summary);
+    /**
+     * GET: Get monthly attendance trend for current employee
+     * URL: /api/analytics/employee/attendance-trend
+     */
+    @GetMapping("/employee/attendance-trend")
+    @PreAuthorize("hasAuthority('EMPLOYEE')")
+    public ResponseEntity<?> getAttendanceTrend() {
+        try {
+            String username = SecurityContextHolder.getContext().getAuthentication().getName();
+            return ResponseEntity.ok(analyticsService.getMonthlyAttendanceTrend(username));
+        } catch (Exception e) {
+            System.err.println("Error fetching attendance trend: " + e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
     }
 }

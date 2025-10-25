@@ -3,13 +3,16 @@ package com.payroll.Service;
 
 
 
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import com.payroll.Entity.Employee;
 import com.payroll.Entity.Role;
 import com.payroll.Entity.User;
 import com.payroll.Repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
@@ -40,16 +43,36 @@ public class UserService {
 
     // New Method: Finds the Employee linked to the logged-in username (email)
     public Employee getEmployeeByUsername(String username) {
-        // 1. Find the User account
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
-
-        // 2. Return the linked Employee (can be null if it's the main Admin)
-        // We add a check here since the main Admin user doesn't have an emp_id linked
-        if (user.getEmployee() == null) {
-            throw new RuntimeException("Logged-in user is not linked to an Employee record.");
+        try {
+            System.out.println("🔍 UserService.getEmployeeByUsername() called with username: " + username);
+            
+            // Find user by username (which is email)
+            Optional<User> userOptional = userRepository.findByUsername(username);
+            
+            if (userOptional.isEmpty()) {
+                System.err.println("❌ User not found with username: " + username);
+                throw new RuntimeException("User not found");
+            }
+            
+            User user = userOptional.get();
+            System.out.println("✅ User found: " + user.getUsername() + ", Employee ID: " + user.getEmployee().getEmpId());
+            
+            // Get employee from user
+            Employee employee = user.getEmployee();
+            if (employee == null) {
+                System.err.println("❌ Employee not found for user: " + username);
+                throw new RuntimeException("Employee not found");
+            }
+            
+            System.out.println("✅ Employee found: " + employee.getEmpFullname());
+            return employee;
+            
+        } catch (Exception e) {
+            System.err.println("❌ Error in getEmployeeByUsername: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Failed to get employee by username: " + e.getMessage());
         }
-
-        return user.getEmployee();
     }
+
+    
 }

@@ -1,24 +1,24 @@
 package com.payroll.Service;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Month;
+import java.time.Year;
+import java.util.List;
+import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.payroll.DTO.AttendanceSummaryDTO;
+import com.payroll.DTO.ManualAttendanceRequest;
 import com.payroll.Entity.Attendance;
 import com.payroll.Entity.AttendanceStatus;
 import com.payroll.Entity.Employee;
 import com.payroll.Repository.AttendanceRepository;
 import com.payroll.Repository.EmployeeRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.YearMonth;
-import java.time.Month;
-import java.time.Year;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Service
 public class AttendanceService {
@@ -29,128 +29,199 @@ public class AttendanceService {
     @Autowired
     private EmployeeRepository employeeRepository;
 
-    // In AttendanceService.java
-
-// ... (other methods) ...
-
     // --- 1. CHECK-IN LOGIC ---
     public Attendance recordCheckIn(Long empId) {
         LocalDate today = LocalDate.now();
-
-        // 1. Employee ko database se fetch karein (Existing logic)
+        
         Employee employee = employeeRepository.findById(empId)
                 .orElseThrow(() -> new RuntimeException("Employee not found with ID: " + empId));
-
-        // 2. Check karein ki employee ne already aaj check-in toh nahi kiya hai (Existing logic)
+        
         Optional<Attendance> existingRecord = attendanceRepository.findByEmployeeEmpIdAndDate(empId, today);
 
         if (existingRecord.isPresent()) {
             throw new RuntimeException("Employee already checked in today.");
         }
 
-        // 3. Naya Attendance record banayein
         Attendance attendance = new Attendance();
         attendance.setEmployee(employee);
         attendance.setDate(today);
         attendance.setCheckInTime(LocalDateTime.now());
-
-        // 💥 THE FINAL FIX: Status ko set karein, kyunki database mein woh NOT NULL hai.
-        attendance.setStatus(AttendanceStatus.ON_TIME); // Assuming default is 'ON_TIME'
+        attendance.setStatus(AttendanceStatus.ON_TIME);
 
         return attendanceRepository.save(attendance);
     }
 
-// ... (other methods) ...
-
-    // --- 1. CHECK-IN LOGIC ---
-   /* public Attendance recordCheckIn(Long empId) {
-        LocalDate today = LocalDate.now();
-
-        // 1. Employee ko database se fetch karein
-        Employee employee = employeeRepository.findById(empId)
-                .orElseThrow(() -> new RuntimeException("Employee not found with ID: " + empId));
-
-        // 2. Check karein ki employee ne already aaj check-in toh nahi kiya hai
-        Optional<Attendance> existingRecord = attendanceRepository.findByEmployeeEmpIdAndDate(empId, today);
-
-        if (existingRecord.isPresent()) {
-            throw new RuntimeException("Employee already checked in today.");
-        }
-
-        // 3. Naya Attendance record banayein
-        Attendance attendance = new Attendance();
-        attendance.setEmployee(employee);
-        attendance.setDate(today);
-        attendance.setCheckInTime(LocalDateTime.now());
-        // Status ON_TIME/LATE yahan set kar sakte hain (agar aapke paas office start time ka logic hai)
-
-        return attendanceRepository.save(attendance);
-    }
-*/
     // --- 2. CHECK-OUT LOGIC ---
     public Attendance recordCheckOut(Long empId) {
         LocalDate today = LocalDate.now();
-
-        // 1. Aaj ka check-in record dhoondhein
+        
         Attendance record = attendanceRepository.findByEmployeeEmpIdAndDate(empId, today)
                 .orElseThrow(() -> new RuntimeException("No check-in record found for today."));
 
-        // 2. Check karein ki already check-out toh nahi kiya hai
         if (record.getCheckOutTime() != null) {
             throw new RuntimeException("Employee already checked out today.");
         }
 
-        // 3. checkOutTime ko update karein
         record.setCheckOutTime(LocalDateTime.now());
 
         return attendanceRepository.save(record);
     }
+    
+    // --- 3. MANUAL ATTENDANCE ENTRY ---
+    public Attendance recordManualAttendance(ManualAttendanceRequest request) {
+    try {
+        // 1. Employee fetch karein
+        Employee employee = employeeRepository.findById(request.getEmpId())
+                .orElseThrow(() -> new RuntimeException("Employee not found with ID: " + request.getEmpId()));
 
-    // --- 3. ATTENDANCE PERCENTAGE CALCULATION (CORE LOGIC) ---
-    public Double calculateAttendancePercentage(Long empId, Month month, Year year) {
+        LocalDate recordDate = LocalDate.parse(request.getDate());
 
-        YearMonth yearMonth = YearMonth.of(year.getValue(), month);
-        LocalDate startDate = yearMonth.atDay(1);
-        LocalDate endDate = yearMonth.atEndOfMonth();
+        // 2. Existing record check karein (Update ya Create)
+        Optional<Attendance> existingRecordOptional = attendanceRepository
+            .findByEmployeeEmpIdAndDate(request.getEmpId(), recordDate);
 
-        // Step 1: Mahine ke attendance records database se fetch karein
-        List<Attendance> monthlyRecords = attendanceRepository
-                .findByEmployeeEmpIdAndDateBetween(empId, startDate, endDate);
-
-        // Step 2: Mahine mein total working days calculate karein (excluding Sundays)
-        // Note: Aapko yahan public holidays ka logic bhi implement karna hoga.
-        long totalDaysInMonth = yearMonth.lengthOfMonth();
-
-        long totalWorkingDays = IntStream.rangeClosed(1, (int) totalDaysInMonth)
-                .mapToObj(day -> LocalDate.of(year.getValue(), month, day))
-                .filter(date -> date.getDayOfWeek() != DayOfWeek.SUNDAY)
-                .count();
-
-        // Step 3: Employee ke present days calculate karein
-        // Hum un records ko 'present' maante hain jinka checkOutTime set hai.
-        long presentDays = monthlyRecords.stream()
-                .filter(r -> r.getCheckOutTime() != null)
-                .count();
-
-        // Edge case: Agar koi working days nahi hain toh 0 return karein
-        if (totalWorkingDays == 0) {
-            return 0.0;
+        Attendance attendance;
+        
+        if (existingRecordOptional.isPresent()) {
+            attendance = existingRecordOptional.get();
+        } else {
+            attendance = new Attendance();
+            attendance.setEmployee(employee);
+            attendance.setDate(recordDate);
         }
 
-        // Step 4: Percentage calculate karein
-        double percentage = ((double) presentDays / totalWorkingDays);
-
-        // Return percentage (0.0 se 1.0 ke beech)
-        return Math.min(1.0, percentage);
+        // 3. Status set karein
+        AttendanceStatus newStatus = AttendanceStatus.valueOf(request.getStatus());
+        attendance.setStatus(newStatus);
+        
+        // 4. Times set karein (Handles null/empty times)
+        if (newStatus == AttendanceStatus.ABSENT || newStatus == AttendanceStatus.LEAVE) {
+            attendance.setCheckInTime(null);
+            attendance.setCheckOutTime(null);
+        } else {
+            // Set Check-In Time - handle empty strings
+            if (request.getCheckInTime() != null && !request.getCheckInTime().isEmpty() && !request.getCheckInTime().isBlank()) {
+                try {
+                    LocalTime checkInTime = LocalTime.parse(request.getCheckInTime());
+                    attendance.setCheckInTime(LocalDateTime.of(recordDate, checkInTime));
+                } catch (Exception e) {
+                    System.err.println("Error parsing check-in time: " + e.getMessage());
+                    attendance.setCheckInTime(null);
+                }
+            } else {
+                attendance.setCheckInTime(null);
+            }
+            
+            // Set Check-Out Time - handle empty strings
+            if (request.getCheckOutTime() != null && !request.getCheckOutTime().isEmpty() && !request.getCheckOutTime().isBlank()) {
+                try {
+                    LocalTime checkOutTime = LocalTime.parse(request.getCheckOutTime());
+                    attendance.setCheckOutTime(LocalDateTime.of(recordDate, checkOutTime));
+                } catch (Exception e) {
+                    System.err.println("Error parsing check-out time: " + e.getMessage());
+                    attendance.setCheckOutTime(null);
+                }
+            } else {
+                attendance.setCheckOutTime(null);
+            }
+        }
+        
+        // 5. Save karein
+        return attendanceRepository.save(attendance);
+        
+    } catch (Exception e) {
+        System.err.println("Error in recordManualAttendance: " + e.getMessage());
+        e.printStackTrace();
+        throw new RuntimeException("Failed to save manual attendance: " + e.getMessage());
     }
-
-    // --- 4. ATTENDANCE HISTORY (New Read Method) ---
+}
+    
+    // --- 4. ATTENDANCE HISTORY ---
     public List<Attendance> getAttendanceHistoryByEmployeeId(Long empId) {
-        // Is method ko abhi pure saal 2025 ke records laane ke liye use karte hain,
-        // ya aap isko zaroorat ke hisaab se month/year filter ke liye badal sakte hain.
         LocalDate startDate = LocalDate.of(2025, 1, 1);
         LocalDate endDate = LocalDate.of(2025, 12, 31);
 
         return attendanceRepository.findByEmployeeEmpIdAndDateBetween(empId, startDate, endDate);
     }
+
+    /**
+     * Fetch all attendance records for a specific date (for Admin Dashboard).
+     */
+    public List<Attendance> getTodaysAttendanceForAllEmployees(LocalDate date) {
+        return attendanceRepository.findAllByDate(date);
+    }
+
+    // In AttendanceService.java
+
+public AttendanceSummaryDTO getAttendanceSummary(Long empId, Month month, Year year) {
+    LocalDate startDate = LocalDate.of(year.getValue(), month.getValue(), 1);
+    LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
+    
+    List<Attendance> monthlyAttendance = attendanceRepository
+            .findByEmployeeEmpIdAndDateBetween(empId, startDate, endDate);
+    
+    Employee employee = employeeRepository.findById(empId)
+            .orElseThrow(() -> new RuntimeException("Employee not found"));
+    
+    // Calculate total working days (excluding weekends)
+    long totalWorkingDays = 0;
+    LocalDate currentDate = startDate;
+    while (!currentDate.isAfter(endDate)) {
+        DayOfWeek day = currentDate.getDayOfWeek();
+        if (day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY) {
+            totalWorkingDays++;
+        }
+        currentDate = currentDate.plusDays(1);
+    }
+    
+    // Count attendance status
+    long presentDays = monthlyAttendance.stream()
+            .filter(att -> att.getStatus() == AttendanceStatus.PRESENT || 
+                          att.getStatus() == AttendanceStatus.ON_TIME)
+            .count();
+    
+    long halfDays = monthlyAttendance.stream()
+            .filter(att -> att.getStatus() == AttendanceStatus.HALF_DAY)
+            .count();
+    
+    long leaveDays = monthlyAttendance.stream()
+            .filter(att -> att.getStatus() == AttendanceStatus.LEAVE)
+            .count();
+    
+    long absentDays = monthlyAttendance.stream()
+            .filter(att -> att.getStatus() == AttendanceStatus.ABSENT)
+            .count();
+    
+    // Calculate attendance percentage
+    double attendanceDays = presentDays + (halfDays * 0.5);
+    double attendancePercentage = totalWorkingDays > 0 ? 
+            (attendanceDays / totalWorkingDays) * 100 : 0;
+    
+    // Generate remarks
+    String remarks = generateAttendanceRemarks(attendancePercentage, presentDays, absentDays);
+    
+    return new AttendanceSummaryDTO(
+            empId,
+            employee.getEmpFullname(),
+            month.getValue(),
+            year.getValue(),
+            (int) totalWorkingDays,
+            (int) presentDays,
+            (int) halfDays,
+            (int) leaveDays,
+            (int) absentDays,
+            Math.round(attendancePercentage * 100.0) / 100.0, // Round to 2 decimal places
+            remarks
+    );
+}
+
+private String generateAttendanceRemarks(double percentage, long presentDays, long absentDays) {
+    if (percentage >= 95) return "Excellent Attendance";
+    if (percentage >= 90) return "Very Good Attendance";
+    if (percentage >= 85) return "Good Attendance";
+    if (percentage >= 80) return "Satisfactory Attendance";
+    if (percentage >= 75) return "Needs Improvement";
+    if (percentage >= 60) return "Poor Attendance";
+    return "Very Poor Attendance - Requires Attention";
+}
 }

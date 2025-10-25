@@ -1,18 +1,15 @@
 package com.payroll.Repository;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
-
-
-
-import com.payroll.Entity.Attendance;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
+import com.payroll.Entity.Attendance;
 
 @Repository
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
@@ -22,7 +19,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
      * @param empId Employee ki ID
      * @param date Jis din ka record chahiye
      */
-    Optional<Attendance> findByEmployeeEmpIdAndDate(Long empId, LocalDate date);
+    @Query("SELECT a FROM Attendance a WHERE a.employee.empId = :empId AND a.date = :date")
+    Optional<Attendance> findByEmployeeEmpIdAndDate(@Param("empId") Long empId, @Param("date") LocalDate date);
 
     /**
      * 2. Payroll Calculation ke liye: Ek Employee ke liye pure mahine ke attendance records lata hai.
@@ -30,22 +28,16 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
      * @param startDate Mahine ki shuruwat (e.g., 2025-10-01)
      * @param endDate Mahine ka ant (e.g., 2025-10-31)
      */
+    @Query("SELECT a FROM Attendance a WHERE a.employee.empId = :empId AND a.date BETWEEN :startDate AND :endDate")
     List<Attendance> findByEmployeeEmpIdAndDateBetween(
-            Long empId,
-            LocalDate startDate,
-            LocalDate endDate
+            @Param("empId") Long empId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 
     /**
-     * 3. Analytics ke liye: Ek Employee ke liye pure saal ke records fetch karta hai.
-     * Note: findByEmployeeEmpIdAndMonthAndYear ki bajaye, Date BETWEEN method zyada flexible aur efficient hota hai.
+     * 3. Get all attendance records for a specific date (for admin dashboard)
      */
-  /*  List<Attendance> findByEmployeeEmpIdAndDateBetween(
-            Long empId,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate
-    );*/
-
-    // Yahan hum sirf ek hi method (findByEmployeeEmpIdAndDateBetween) ko doosre context mein use kar sakte hain.
-
+    @Query("SELECT a FROM Attendance a WHERE a.date = :date")
+    List<Attendance> findAllByDate(@Param("date") LocalDate date);
 }

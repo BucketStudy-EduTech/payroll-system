@@ -1,6 +1,5 @@
 package com.payroll.Service;
 
-
 import com.payroll.Entity.Employee;
 import com.payroll.Repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,8 +33,15 @@ public class EmployeeService {
         employeeRepository.deleteById(id);
     }
 
-    // Additional helpful method
+    // 5. GET BY EMAIL
     public Employee getEmployeeByEmail(String email) {
         return employeeRepository.findByEmpEmail(email);
+    }
+
+    // 🔥 ADD THIS MISSING METHOD
+    public Optional<Employee> getEmployeeByUsername(String username) {
+        // Since username is email in your system
+        Employee employee = employeeRepository.findByEmpEmail(username);
+        return Optional.ofNullable(employee);
     }
 }

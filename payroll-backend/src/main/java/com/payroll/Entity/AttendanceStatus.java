@@ -5,5 +5,9 @@ public enum AttendanceStatus {
     LATE,
     EARLY_EXIT,
     FULL_DAY,
-    HALF_DAY
+    HALF_DAY,
+    // Added for Admin Manual Entry:
+    PRESENT,
+    ABSENT,
+    LEAVE
 }

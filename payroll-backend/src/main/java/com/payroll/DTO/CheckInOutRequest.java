@@ -10,4 +10,9 @@ public class CheckInOutRequest {
     public void setEmpId(Long empId) {
         this.empId = empId;
     }
+
+    @Override
+    public String toString() {
+        return "CheckInOutRequest{empId=" + empId + '}';
+    }
 }
