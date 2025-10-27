@@ -4,8 +4,12 @@ Project Overview
 This project is the backend service for a comprehensive Payroll Management System (PMS). It automates employee data management, attendance tracking, net salary calculation, payslip data generation, and provides secure role-based access for both Administrators and Employees.      
 
 **Contributors**      
-•	Ganpat Kumar      
-•	Dishank Mahajan      
+  Ganpat Kumar   
+  Dishank Mahajan
+  Prathamesh Katre
+  Sakshi Bhor 
+  Shubhangi Ahire 
+  
 
 ## ⚙️ Tech Stack & Architecture
 
