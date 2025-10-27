@@ -2,14 +2,10 @@ package com.payroll.Controller;
 
 import java.security.Principal;
 import java.time.Month;
-import java.time.Year;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-// import org.springframework.core.io.Resource;
-// import org.springframework.http.HttpHeaders;
-// import org.springframework.http.HttpStatus;
-// import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -23,7 +19,6 @@ import com.payroll.Entity.Employee;
 import com.payroll.Entity.Payroll;
 import com.payroll.Service.HtmlToPdfPayslipService;
 import com.payroll.Service.PayrollService;
-import com.payroll.Service.PayslipService;
 import com.payroll.Service.UserService;
 
 @RestController
@@ -37,12 +32,8 @@ public class EmployeePayrollController {
     @Autowired
     private UserService userService;
 
-   @Autowired
-private HtmlToPdfPayslipService payslipService; // Use this instead of PayslipService
-
-    // OR if using HTML to PDF:
-@Autowired
-private HtmlToPdfPayslipService htmlToPdfPayslipService;
+    @Autowired
+    private HtmlToPdfPayslipService payslipService;
 
     /**
      * GET: Get employee's payroll history
@@ -89,50 +80,36 @@ private HtmlToPdfPayslipService htmlToPdfPayslipService;
         }
     }
 
-//     @GetMapping("/{payrollId}/download")
-// @PreAuthorize("hasAuthority('EMPLOYEE')")
-// public ResponseEntity<Resource> downloadMyPayslip(@PathVariable Long payrollId, Principal principal) {
-//     try {
-//         String username = principal.getName();
-//         System.out.println("Download request from user: " + username);
-        
-//         Employee employee = userService.getEmployeeByUsername(username);
-//         System.out.println("Current employee ID: " + employee.getEmpId());
-        
-//         // Get the payroll record
-//         Payroll payroll = payrollService.findPayrollById(payrollId);
-//         System.out.println("Requested payroll ID: " + payrollId);
-//         System.out.println("Payroll employee ID: " + payroll.getEmployee().getEmpId());
-        
-//         // Verify the payslip belongs to the current employee
-//         if (!payroll.getEmployee().getEmpId().equals(employee.getEmpId())) {
-//             System.out.println("ACCESS DENIED: Employee " + employee.getEmpId() + 
-//                              " trying to access payroll " + payrollId + 
-//                              " which belongs to employee " + payroll.getEmployee().getEmpId());
-//             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-//         }
-        
-//         System.out.println("Access granted, generating PDF...");
-        
-//         // Generate PDF payslip directly (no file storage)
-//         Resource resource = payslipService.generatePayslipPdf(payroll);
-        
-//         // Create filename
-//         String filename = "payslip_EMP" + employee.getEmpId() + "_" + 
-//                          payroll.getMonth() + "_" + payroll.getYear().getValue() + ".pdf";
-        
-//         // Return the PDF file
-//         return ResponseEntity.ok()
-//                 .contentType(MediaType.APPLICATION_PDF)
-//                 .header(HttpHeaders.CONTENT_DISPOSITION, 
-//                        "attachment; filename=\"" + filename + "\"")
-//                 .body(resource);
-                    
-//     } catch (Exception e) {
-//         System.out.println("Error in downloadMyPayslip: " + e.getMessage());
-//         e.printStackTrace();
-//         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-//     }
-// }
-   
+    /**
+     * GET: Get payroll by month and year
+     * URL: /api/employee/payroll/monthly
+     * Secured: EMPLOYEE
+     */
+    @GetMapping("/monthly")
+    @PreAuthorize("hasAuthority('EMPLOYEE')")
+    public ResponseEntity<Payroll> getMyPayrollByMonth(
+            Principal principal,
+            @RequestParam Month month,
+            @RequestParam Integer year) {
+        try {
+            String username = principal.getName();
+            Employee employee = userService.getEmployeeByUsername(username);
+            Long empId = employee.getEmpId();
+
+            // Check if payroll exists for this month/year
+            List<Payroll> payrollRecords = payrollService.getPayrollByEmployeeId(empId);
+            Payroll monthlyPayroll = payrollRecords.stream()
+                    .filter(p -> p.getMonth() == month && p.getYear().getValue() == year)
+                    .findFirst()
+                    .orElse(null);
+
+            if (monthlyPayroll == null) {
+                return ResponseEntity.notFound().build();
+            }
+
+            return ResponseEntity.ok(monthlyPayroll);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+        }
+    }
 }

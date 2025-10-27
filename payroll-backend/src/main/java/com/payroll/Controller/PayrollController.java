@@ -29,7 +29,6 @@ import com.payroll.Entity.Employee;
 import com.payroll.Entity.Payroll;
 import com.payroll.Service.HtmlToPdfPayslipService;
 import com.payroll.Service.PayrollService;
-import com.payroll.Service.PayslipService;
 import com.payroll.Service.UserService;
 
 @RestController
@@ -43,8 +42,8 @@ public class PayrollController {
     @Autowired
     private UserService userService;
 
-   @Autowired
-private HtmlToPdfPayslipService payslipService; // Use this instead of PayslipService
+    @Autowired
+    private HtmlToPdfPayslipService payslipService;
 
     /**
      * POST: Generate and Save Monthly Payroll
