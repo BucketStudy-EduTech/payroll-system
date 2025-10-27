@@ -1,4 +1,6 @@
+/* eslint-disable no-unused-vars */
 // AdminDepartment.jsx
+// eslint-disable-next-line no-unused-vars
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -11,113 +13,178 @@ import {
   FaCheckCircle, 
   FaExclamationTriangle,
   FaSearch,
-  FaInfoCircle, // New Icon for Tooltip/Info
-  FaLayerGroup // New Icon for Empty State
+  FaInfoCircle,
+  FaLayerGroup,
+  FaSync,
+  FaUsers
 } from 'react-icons/fa';
+import { useAuth } from '../../contexts/AuthContext';
+import Toast from '../../components/Toast/Toast';
 
-// NOTE: Ensure 'react-icons' is installed: npm install react-icons
-// This uses Tailwind CSS classes for styling.
-
-// ======================================================================
-// UTILITY HOOK: useDebounce
-// ======================================================================
-// This prevents the heavy filtering/sorting from running on every keystroke.
+// Debounce hook for search performance
 const useDebounce = (value, delay) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
-
   useEffect(() => {
-    // Set a timeout to update the debounced value after the delay
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-
-    // Cleanup: Cancel the timeout if value changes (or component unmounts)
-    return () => {
-      clearTimeout(handler);
-    };
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
   }, [value, delay]);
-
   return debouncedValue;
 };
 
-
-// ======================================================================
-// SAMPLE DATA
-// ======================================================================
-const initialDepartments = [
-  { id: 1, name: "Accounts", manager: "John Doe", employees: 12 },
-  { id: 2, name: "Marketing", manager: "Jane Smith", employees: 8 },
-  { id: 3, name: "Development", manager: "Michael Brown", employees: 24 },
-  { id: 4, name: "Human Resources", manager: "Emily Johnson", employees: 6 },
-];
-
-// ======================================================================
-// 1. CUSTOM HOOK FOR DEPARTMENT MANAGEMENT LOGIC
-// ======================================================================
-const useDepartmentManager = (initialData = initialDepartments) => {
-  const [departments, setDepartments] = useState(initialData);
+// Custom hook for department management
+const useDepartmentManager = () => {
+  const [departments, setDepartments] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortField, setSortField] = useState("name");
+  const [sortField, setSortField] = useState("deptName");
   const [sortOrder, setSortOrder] = useState("asc");
   const [successMsg, setSuccessMsg] = useState("");
+  const [error, setError] = useState("");
   const [editItem, setEditItem] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastType, setToastType] = useState("success");
 
-  // Debounce the search query for performance
+  const { user } = useAuth();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  const nextId = () =>
-    departments.length ? Math.max(...departments.map((d) => d.id)) + 1 : 1;
+  // Show toast message
+  const showToastMessage = (message, type = 'success') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
 
-  const showFeedback = useCallback((message, duration = 3000) => {
-    setSuccessMsg(message);
-    setTimeout(() => setSuccessMsg(""), duration);
+  // Fetch departments from backend
+  const fetchDepartments = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:8080/api/admin/departments', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch departments');
+      }
+
+      const data = await response.json();
+      setDepartments(data);
+    } catch (err) {
+      console.error('Error fetching departments:', err);
+      setError('Failed to load departments: ' + err.message);
+      showToastMessage('Failed to load departments', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDepartments();
   }, []);
 
-  // --- CRUD Operations ---
-  const handleAdd = (data) => {
-    const newDept = {
-      id: nextId(),
-      name: data.name.trim(),
-      manager: data.manager.trim(),
-      employees: Number(data.employeesCount) || 0,
-    };
-    setDepartments((prev) => [newDept, ...prev]);
-    showFeedback(`Department "${newDept.name}" created successfully.`);
+  // Add new department
+  const handleAdd = async (data) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:8080/api/admin/departments', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          deptName: data.name.trim()
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to create department');
+      }
+
+      const newDept = await response.json();
+      setDepartments(prev => [newDept, ...prev]);
+      showToastMessage(`Department "${newDept.deptName}" created successfully`, 'success');
+      return true;
+    } catch (err) {
+      console.error('Error creating department:', err);
+      showToastMessage(`Failed to create department: ${err.message}`, 'error');
+      return false;
+    }
   };
 
-  const openEdit = (dept) => {
-    setEditItem({ ...dept, employees: String(dept.employees) });
+  // Update department
+  const handleEditSave = async (editedData) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:8080/api/admin/departments/${editedData.deptId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          deptName: editedData.deptName.trim()
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to update department');
+      }
+
+      const updatedDept = await response.json();
+      setDepartments(prev => prev.map(d => 
+        d.deptId === updatedDept.deptId ? updatedDept : d
+      ));
+      showToastMessage(`Department "${updatedDept.deptName}" updated successfully`, 'success');
+      setEditItem(null);
+      return true;
+    } catch (err) {
+      console.error('Error updating department:', err);
+      showToastMessage(`Failed to update department: ${err.message}`, 'error');
+      return false;
+    }
   };
 
-  const handleEditSave = (editedData) => {
-    setDepartments((prev) =>
-      prev.map((d) =>
-        d.id === editedData.id
-          ? { ...editedData, employees: Number(editedData.employees) || 0 }
-          : d
-      )
-    );
-    showFeedback(`Department "${editedData.name}" updated.`);
-    setEditItem(null);
+  // Delete department
+  const handleDelete = async (deptId) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:8080/api/admin/departments/${deptId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to delete department');
+      }
+
+      setDepartments(prev => prev.filter(d => d.deptId !== deptId));
+      showToastMessage('Department deleted successfully', 'success');
+      setConfirmDelete(null);
+      return true;
+    } catch (err) {
+      console.error('Error deleting department:', err);
+      showToastMessage(`Failed to delete department: ${err.message}`, 'error');
+      return false;
+    }
   };
 
-  const closeEdit = () => setEditItem(null);
-  const requestDelete = (id) => setConfirmDelete(id);
-  
-  const confirmDeleteYes = () => {
-    setDepartments((prev) => prev.filter((d) => d.id !== confirmDelete));
-    showFeedback("Department successfully removed.", 2500);
-    setConfirmDelete(null);
-  };
-  const confirmDeleteNo = () => setConfirmDelete(null);
-
-  // --- Filtering and Sorting Logic ---
+  // Sorting and filtering
   const filteredAndSorted = useMemo(() => {
-    let result = departments.filter(
-      (d) =>
-        d.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
-        d.manager.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+    let result = departments.filter(dept =>
+      dept.deptName.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
     );
 
     result.sort((a, b) => {
@@ -127,16 +194,16 @@ const useDepartmentManager = (initialData = initialDepartments) => {
         return sortOrder === "asc"
           ? valA.localeCompare(valB)
           : valB.localeCompare(valA);
-      } else {
-        return sortOrder === "asc" ? valA - valB : valB - valA;
       }
+      return sortOrder === "asc" ? valA - valB : valB - valA;
     });
+
     return result;
   }, [departments, debouncedSearchQuery, sortField, sortOrder]);
 
   const toggleSort = (field) => {
     if (sortField === field) {
-      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+      setSortOrder(prev => prev === "asc" ? "desc" : "asc");
     } else {
       setSortField(field);
       setSortOrder("asc");
@@ -144,292 +211,242 @@ const useDepartmentManager = (initialData = initialDepartments) => {
   };
 
   return {
-    departments,
-    filteredAndSorted,
+    departments: filteredAndSorted,
+    loading,
     searchQuery,
     setSearchQuery,
     sortField,
     sortOrder,
     toggleSort,
     successMsg,
+    error,
     handleAdd,
     editItem,
-    openEdit,
+    setEditItem,
     handleEditSave,
-    closeEdit,
     confirmDelete,
-    requestDelete,
-    confirmDeleteYes,
-    confirmDeleteNo,
+    setConfirmDelete,
+    handleDelete,
+    showToast,
+    toastMessage,
+    toastType,
+    refetchDepartments: fetchDepartments
   };
 };
 
-// ======================================================================
-// 2. DepartmentForm Component (Add Form)
-// ======================================================================
-function DepartmentForm({ handleAdd, error, setError, successMsg }) {
+// Department Form Component
+function DepartmentForm({ handleAdd, loading }) {
   const [name, setName] = useState("");
-  const [manager, setManager] = useState("");
-  const [employeesCount, setEmployeesCount] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const resetForm = () => {
     setName("");
-    setManager("");
-    setEmployeesCount("");
-    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    const trimmedName = name.trim();
-    const trimmedManager = manager.trim();
+    if (!name.trim()) return;
 
-    if (!trimmedName) return setError("Department Name field is required.");
-    if (!trimmedManager) return setError("Manager Name field is required.");
-
-    handleAdd({ name: trimmedName, manager: trimmedManager, employeesCount });
-    resetForm();
+    setSubmitting(true);
+    const success = await handleAdd({ name: name.trim() });
+    if (success) {
+      resetForm();
+    }
+    setSubmitting(false);
   };
-
-  const isFormValid = name.trim() && manager.trim();
 
   return (
     <motion.form
       onSubmit={handleSubmit}
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="bg-white rounded-2xl p-6 shadow-xl border border-gray-100 mb-8"
+      className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 mb-8"
     >
-      <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-center">
-        {/* Name Input */}
-        <label className="md:col-span-1 text-sm font-medium text-gray-600">Department Name *</label>
-        <input
-          className="md:col-span-2 rounded-lg border border-gray-200 px-4 py-2.5 focus:ring-2 focus:ring-purple-400"
-          placeholder="e.g., Quality Assurance"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-end">
+        {/* Department Name Input */}
+        <div className="lg:col-span-3">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Department Name *
+          </label>
+          <input
+            type="text"
+            placeholder="Enter department name (e.g., Engineering, Marketing)"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={submitting}
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors disabled:bg-gray-50 disabled:cursor-not-allowed"
+            required
+          />
+        </div>
 
-        {/* Manager Input */}
-        <label className="md:col-span-1 text-sm font-medium text-gray-600">Manager *</label>
-        <input
-          className="md:col-span-2 rounded-lg border border-gray-200 px-4 py-2.5 focus:ring-2 focus:ring-purple-400"
-          placeholder="Manager full name"
-          value={manager}
-          onChange={(e) => setManager(e.target.value)}
-        />
-
-        {/* Employees Input with Enhanced Feedback */}
-        <label className="md:col-span-1 text-sm font-medium text-gray-600 flex items-center gap-1">
-          Employees 
-          <span className="group relative">
-            <FaInfoCircle className="h-3 w-3 text-gray-400 hover:text-purple-600 transition cursor-help" />
-            <span className="absolute left-1/2 bottom-full -translate-x-1/2 mb-2 w-48 p-2 text-xs text-white bg-gray-700 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-              Initial count for the department. Must be a whole number.
-            </span>
-          </span>
-        </label>
-        <input
-          type="text" // Changed to text to better handle validation/masking logic
-          min="0"
-          className={`md:col-span-1 rounded-lg border px-4 py-2.5 focus:ring-2 ${
-            employeesCount && (Number(employeesCount) < 0 || !Number.isInteger(Number(employeesCount))) 
-              ? 'border-red-400 focus:ring-red-200' 
-              : 'border-gray-200 focus:ring-purple-200'
-          }`}
-          placeholder="0"
-          value={employeesCount}
-          onChange={(e) => {
-            // Allow only non-negative integers
-            const value = e.target.value;
-            setEmployeesCount(value.replace(/[^0-9]/g, ''));
-          }}
-        />
-
-        {/* Actions */}
-        <div className="md:col-span-6 flex gap-3 justify-end mt-2">
-          <button
-            type="button"
-            onClick={resetForm}
-            className="rounded-lg px-4 py-2 border border-gray-300 text-sm text-gray-700 hover:bg-gray-100 transition duration-200"
-          >
-            Clear Form
-          </button>
+        {/* Submit Button */}
+        <div className="lg:col-span-1">
           <button
             type="submit"
-            disabled={!isFormValid}
-            className={`rounded-lg px-4 py-2 flex items-center gap-2 text-white text-sm font-semibold transition duration-200 ${
-              isFormValid
-                ? "bg-purple-600 hover:bg-purple-700 shadow-md hover:shadow-lg"
-                : "bg-purple-400 cursor-not-allowed"
-            }`}
+            disabled={!name.trim() || submitting}
+            className="w-full bg-indigo-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            <FaPlus className="h-3 w-3" />
-            Submit New Record
+            {submitting ? (
+              <>
+                <FaSync className="animate-spin h-4 w-4" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <FaPlus className="h-4 w-4" />
+                Add Department
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Feedback Messages */}
-      {error && (
-        <p className="mt-3 text-sm text-red-600 font-medium flex items-center gap-2 border-t pt-3 border-red-100">
-          <FaExclamationTriangle className="h-4 w-4" /> **Validation Error:** {error}
-        </p>
-      )}
-      <AnimatePresence>
-        {successMsg && (
-            <motion.p 
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mt-3 text-sm text-green-600 font-medium flex items-center gap-2 border-t pt-3 border-green-100"
-            >
-                <FaCheckCircle className="h-4 w-4" /> **Success:** {successMsg}
-            </motion.p>
-        )}
-      </AnimatePresence>
+      {/* Helper Text */}
+      <p className="text-sm text-gray-500 mt-3 flex items-center gap-2">
+        <FaInfoCircle className="h-4 w-4" />
+        Departments will be available immediately for employee assignments
+      </p>
     </motion.form>
   );
 }
 
-// ======================================================================
-// 3. DepartmentTable Component
-// ======================================================================
+// Department Table Component
 function DepartmentTable({
   departments,
+  loading,
   sortField,
   sortOrder,
   toggleSort,
-  openEdit,
-  requestDelete,
+  setEditItem,
+  setConfirmDelete
 }) {
   const SortIndicator = ({ field }) => {
     if (sortField !== field) return <FaSort className="inline ml-1 h-3 w-3 text-gray-400" />;
     return sortOrder === "asc" 
-      ? <FaSortUp className="inline ml-1 h-3 w-3 text-purple-600" /> 
-      : <FaSortDown className="inline ml-1 h-3 w-3 text-purple-600" />;
+      ? <FaSortUp className="inline ml-1 h-3 w-3 text-indigo-600" /> 
+      : <FaSortDown className="inline ml-1 h-3 w-3 text-indigo-600" />;
   };
 
-  const isTableEmpty = departments.length === 0;
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl p-12 shadow-lg border border-gray-100">
+        <div className="flex flex-col items-center justify-center">
+          <FaSync className="animate-spin h-8 w-8 text-indigo-600 mb-4" />
+          <p className="text-gray-600">Loading departments...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full table-auto divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr className="text-gray-700">
-            {/* Table Headers with enhanced hover state and tooltips */}
-            {[
-              { key: "name", label: "Department" },
-              { key: "manager", label: "Manager" },
-              { key: "employees", label: "Employees" },
-            ].map((col) => (
-              <th
-                key={col.key}
-                onClick={() => toggleSort(col.key)}
-                className={`px-6 py-4 text-sm font-semibold text-left cursor-pointer select-none whitespace-nowrap transition duration-200 ${
-                  col.key === 'employees' ? 'text-center' : ''
-                } ${
-                  sortField === col.key ? 'text-purple-600' : 'hover:text-purple-600'
-                }`}
-              >
-                {col.label} <SortIndicator field={col.key} />
-              </th>
-            ))}
-            <th className="px-6 py-4 text-sm font-semibold text-right pr-8 whitespace-nowrap">
-              Actions
-            </th>
-          </tr>
-        </thead>
-
-        <tbody className="divide-y divide-gray-100">
-          {isTableEmpty ? (
+    <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
             <tr>
-              <td
-                colSpan="4"
-                className="px-6 py-12 text-center text-gray-500 text-base bg-white"
+              <th
+                onClick={() => toggleSort("deptName")}
+                className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
               >
-                <FaLayerGroup className="h-8 w-8 text-gray-300 mx-auto mb-3" />
-                <p className="font-bold text-lg text-gray-700">No Records Found</p>
-                <p className="text-sm mt-1">
-                  Your search criteria returned no departments. Adjust your search or add a new record above.
-                </p>
-              </td>
+                Department Name <SortIndicator field="deptName" />
+              </th>
+              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                Department ID
+              </th>
+              <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider pr-8">
+                Actions
+              </th>
             </tr>
-          ) : (
-            departments.map((d, idx) => (
-              <tr
-                key={d.id}
-                className={`transition duration-150 ${
-                  idx % 2 === 0 ? "bg-white hover:bg-purple-50/50" : "bg-gray-50 hover:bg-purple-100/50"
-                }`}
-              >
-                <td className="px-6 py-4 text-sm text-gray-800 font-medium">{d.name}</td>
-                <td className="px-6 py-4 text-sm text-gray-700">{d.manager}</td>
-                <td className="px-6 py-4 text-sm text-center text-gray-700">{d.employees}</td>
-                <td className="px-6 py-4 text-sm text-right pr-8">
-                  <div className="inline-flex items-center gap-2">
-                    <button
-                      onClick={() => openEdit(d)}
-                      className="p-2 rounded-full text-purple-600 hover:bg-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-150"
-                      title="Edit Department"
-                    >
-                      <FaEdit className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => requestDelete(d.id)}
-                      className="p-2 rounded-full text-red-600 hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-red-500 transition duration-150"
-                      title="Delete Department"
-                    >
-                      <FaTrash className="h-4 w-4" />
-                    </button>
+          </thead>
+
+          <tbody className="divide-y divide-gray-100 bg-white">
+            {departments.length === 0 ? (
+              <tr>
+                <td colSpan="3" className="px-6 py-12 text-center">
+                  <div className="flex flex-col items-center justify-center">
+                    <FaLayerGroup className="h-12 w-12 text-gray-300 mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No departments found</h3>
+                    <p className="text-gray-500 max-w-md">
+                      {departments.length === 0 
+                        ? "Get started by creating your first department above."
+                        : "No departments match your search criteria."
+                      }
+                    </p>
                   </div>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              departments.map((dept, index) => (
+                <tr 
+                  key={dept.deptId} 
+                  className="hover:bg-gray-50 transition-colors duration-150"
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 h-10 w-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                        <FaUsers className="h-5 w-5 text-indigo-600" />
+                      </div>
+                      <div className="ml-4">
+                        <div className="text-sm font-semibold text-gray-900">
+                          {dept.deptName}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          Created department
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900 font-mono">
+                      #{dept.deptId.toString().padStart(3, '0')}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right pr-8">
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => setEditItem(dept)}
+                        className="p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-colors duration-200"
+                        title="Edit Department"
+                      >
+                        <FaEdit className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmDelete(dept.deptId)}
+                        className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors duration-200"
+                        title="Delete Department"
+                      >
+                        <FaTrash className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
-// ======================================================================
-// 4. EditModal Component
-// ======================================================================
-function EditModal({ editItem, onSave, onClose }) {
+// Edit Modal Component
+// eslint-disable-next-line no-unused-vars
+function EditModal({ editItem, onSave, onClose, loading }) {
   const [formData, setFormData] = useState(editItem);
-  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setFormData(editItem);
   }, [editItem]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setError("");
-    let newValue = value;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.deptName.trim()) return;
 
-    if (name === "employees") {
-      newValue = value.replace(/[^0-9]/g, '');
-    }
-
-    setFormData((prev) => ({ ...prev, [name]: newValue }));
+    setSubmitting(true);
+    await onSave(formData);
+    setSubmitting(false);
   };
-
-  const handleSave = () => {
-    setError("");
-    const trimmedName = formData.name.trim();
-    const trimmedManager = formData.manager.trim();
-
-    if (!trimmedName) return setError("Department Name is required.");
-    if (!trimmedManager) return setError("Manager Name is required.");
-
-    onSave({ ...formData, name: trimmedName, manager: trimmedManager });
-  };
-
-  const isFormValid = formData.name.trim() && formData.manager.trim();
 
   return (
     <motion.div
@@ -440,58 +457,84 @@ function EditModal({ editItem, onSave, onClose }) {
       onClick={onClose}
     >
       <motion.div
-        className="w-full max-w-xl bg-white rounded-2xl p-6 shadow-2xl border border-gray-100"
+        className="w-full max-w-md bg-white rounded-2xl p-6 shadow-2xl"
         initial={{ scale: 0.9, y: 50 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.9, y: 50 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-xl font-bold text-gray-800 mb-5 border-b pb-2">
-          Update Department Details
+        <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <FaEdit className="h-5 w-5 text-indigo-600" />
+          Edit Department
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <label className="text-sm text-gray-600 font-medium">Name *
-            <input name="name" className="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition" value={formData.name} onChange={handleChange} />
-          </label>
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Department Name *
+              </label>
+              <input
+                type="text"
+                value={formData.deptName}
+                onChange={(e) => setFormData(prev => ({ ...prev, deptName: e.target.value }))}
+                disabled={submitting}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors disabled:bg-gray-50"
+                required
+              />
+            </div>
 
-          <label className="text-sm text-gray-600 font-medium">Manager *
-            <input name="manager" className="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition" value={formData.manager} onChange={handleChange} />
-          </label>
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">
+                <strong>Department ID:</strong> #{editItem.deptId.toString().padStart(3, '0')}
+              </p>
+            </div>
+          </div>
 
-          <label className="text-sm text-gray-600 md:col-span-2 font-medium">Employees Count
-            <input name="employees" type="number" min="0" className="mt-2 w-36 rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 transition" value={formData.employees} onChange={handleChange} />
-          </label>
-        </div>
-
-        {error && (
-            <p className="mt-4 text-sm text-red-600 font-medium flex items-center gap-2">
-                <FaExclamationTriangle className="h-4 w-4" /> {error}
-            </p>
-        )}
-
-        <div className="mt-6 flex justify-end gap-3">
-          <button onClick={onClose} className="rounded-lg px-4 py-2 border border-gray-300 text-sm text-gray-700 hover:bg-gray-100 transition">Cancel</button>
-          <button
-            onClick={handleSave}
-            disabled={!isFormValid}
-            className={`rounded-lg px-4 py-2 text-white text-sm font-semibold transition ${
-              isFormValid ? "bg-purple-600 hover:bg-purple-700" : "bg-purple-400 cursor-not-allowed"
-            }`}
-          >
-            Save Changes
-          </button>
-        </div>
+          <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!formData.deptName.trim() || submitting}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors disabled:opacity-50 flex items-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <FaSync className="animate-spin h-4 w-4" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <FaCheckCircle className="h-4 w-4" />
+                  Update Department
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </motion.div>
     </motion.div>
   );
 }
 
-// ======================================================================
-// 5. DeleteModal Component
-// ======================================================================
-function DeleteModal({ deptName, onConfirm, onCancel }) {
+// Delete Modal Component
+// eslint-disable-next-line no-unused-vars
+function DeleteModal({ deptName, deptId, onConfirm, onCancel, loading }) {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleConfirm = async () => {
+    setSubmitting(true);
+    await onConfirm(deptId);
+    setSubmitting(false);
+  };
+
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
@@ -501,27 +544,53 @@ function DeleteModal({ deptName, onConfirm, onCancel }) {
       onClick={onCancel}
     >
       <motion.div
-        className="w-full max-w-md bg-white rounded-2xl p-6 shadow-2xl border border-gray-100"
+        className="w-full max-w-md bg-white rounded-2xl p-6 shadow-2xl"
         initial={{ scale: 0.9, y: 50 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.9, y: 50 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-xl font-bold text-red-600 mb-2 flex items-center gap-2 border-b border-red-100 pb-2">
-          <FaExclamationTriangle className="h-5 w-5" />
-          Confirm Deletion
-        </h3>
-        <p className="text-sm text-gray-700 mt-4 mb-6">
-          You are about to permanently delete the department **{deptName}**. This action
-          cannot be reversed. Please confirm to proceed.
-        </p>
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex-shrink-0 h-10 w-10 bg-red-100 rounded-full flex items-center justify-center">
+            <FaExclamationTriangle className="h-5 w-5 text-red-600" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-gray-900">Delete Department</h3>
+            <p className="text-sm text-gray-600">This action cannot be undone</p>
+          </div>
+        </div>
+
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+          <p className="text-sm text-red-800">
+            Are you sure you want to delete <strong>"{deptName}"</strong>? 
+            This will permanently remove the department from the system.
+          </p>
+        </div>
 
         <div className="flex justify-end gap-3">
-          <button onClick={onCancel} className="rounded-lg px-4 py-2 border border-gray-300 text-sm text-gray-700 hover:bg-gray-100 transition">Cancel</button>
-          <button onClick={onConfirm} className="rounded-lg px-4 py-2 flex items-center gap-2 bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition">
-            <FaTrash className="h-3 w-3" />
-            Delete Permanently
+          <button
+            onClick={onCancel}
+            disabled={submitting}
+            className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleConfirm}
+            disabled={submitting}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors disabled:opacity-50 flex items-center gap-2"
+          >
+            {submitting ? (
+              <>
+                <FaSync className="animate-spin h-4 w-4" />
+                Deleting...
+              </>
+            ) : (
+              <>
+                <FaTrash className="h-4 w-4" />
+                Delete Department
+              </>
+            )}
           </button>
         </div>
       </motion.div>
@@ -529,98 +598,124 @@ function DeleteModal({ deptName, onConfirm, onCancel }) {
   );
 }
 
-// ======================================================================
-// 6. Main Export Component
-// ======================================================================
+// Main Component
 export default function AdminDepartment() {
   const {
     departments,
-    filteredAndSorted,
+    loading,
     searchQuery,
     setSearchQuery,
     sortField,
     sortOrder,
     toggleSort,
-    successMsg,
     handleAdd,
     editItem,
-    openEdit,
+    setEditItem,
     handleEditSave,
-    closeEdit,
     confirmDelete,
-    requestDelete,
-    confirmDeleteYes,
-    confirmDeleteNo,
-  } = useDepartmentManager(initialDepartments);
+    setConfirmDelete,
+    handleDelete,
+    showToast,
+    toastMessage,
+    toastType,
+    refetchDepartments
+  } = useDepartmentManager();
 
-  const [addError, setAddError] = useState("");
-  const deptToDelete = departments.find(d => d.id === confirmDelete)?.name || 'this record';
+  const deptToDelete = departments.find(d => d.deptId === confirmDelete);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-purple-50/30 to-indigo-50 px-6 md:px-12 py-10">
-      
-      {/* Page Header and Search */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 border-b border-gray-200 pb-4">
-        <h2 className="text-3xl font-extrabold text-gray-900 flex items-center gap-2">
-        
-          Department Management
-        </h2>
+    <div className="min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-8 py-8">
+      {/* Toast Notifications */}
+      {showToast && (
+        <Toast message={toastMessage} type={toastType} />
+      )}
 
-        {/* Search bar with smoother debounce handling */}
-        <div className="relative w-full md:w-80">
-            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
+      {/* Page Header */}
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Department Management
+            </h1>
+            <p className="text-gray-600">
+              Create and manage departments for your organization
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={refetchDepartments}
+              disabled={loading}
+              className="px-4 py-2 text-gray-700 hover:bg-white rounded-lg border border-gray-300 transition-colors disabled:opacity-50 flex items-center gap-2"
+            >
+              <FaSync className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+
+            <div className="relative w-full lg:w-64">
+              <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
                 type="text"
-                placeholder="Search departments or managers..."
+                placeholder="Search departments..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500 shadow-sm transition"
-            />
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+              />
+            </div>
+          </div>
         </div>
+
+        {/* Add Department Form */}
+        <DepartmentForm 
+          handleAdd={handleAdd} 
+          loading={loading}
+        />
+
+        {/* Departments Table */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <DepartmentTable
+            departments={departments}
+            loading={loading}
+            sortField={sortField}
+            sortOrder={sortOrder}
+            toggleSort={toggleSort}
+            setEditItem={setEditItem}
+            setConfirmDelete={setConfirmDelete}
+          />
+        </motion.div>
+
+        {/* Statistics */}
+        {!loading && departments.length > 0 && (
+          <div className="mt-6 text-sm text-gray-500">
+            Showing {departments.length} department{departments.length !== 1 ? 's' : ''}
+          </div>
+        )}
       </div>
 
-      {/* 1. Add Department Form */}
-      <DepartmentForm
-        handleAdd={handleAdd}
-        error={addError}
-        setError={setAddError}
-        successMsg={successMsg}
-      />
-
-      {/* 2. Departments Table */}
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.05 }}
-        className="bg-white rounded-2xl overflow-hidden shadow-2xl border border-gray-100"
-      >
-        <DepartmentTable
-          departments={filteredAndSorted}
-          sortField={sortField}
-          sortOrder={sortOrder}
-          toggleSort={toggleSort}
-          openEdit={openEdit}
-          requestDelete={requestDelete}
-        />
-      </motion.div>
-
-      {/* 3. Modals */}
+      {/* Modals */}
       <AnimatePresence>
         {editItem && (
           <EditModal
             editItem={editItem}
             onSave={handleEditSave}
-            onClose={closeEdit}
+            onClose={() => setEditItem(null)}
+            loading={loading}
           />
         )}
       </AnimatePresence>
 
       <AnimatePresence>
-        {confirmDelete && (
+        {confirmDelete && deptToDelete && (
           <DeleteModal
-            deptName={deptToDelete}
-            onConfirm={confirmDeleteYes}
-            onCancel={confirmDeleteNo}
+            deptName={deptToDelete.deptName}
+            deptId={deptToDelete.deptId}
+            onConfirm={handleDelete}
+            onCancel={() => setConfirmDelete(null)}
+            loading={loading}
           />
         )}
       </AnimatePresence>

@@ -1,3 +1,4 @@
+
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -7,18 +8,18 @@ import LandingPage from "./pages/LandingPage";
 import AdminDashboard from "./pages/Dashboard/Admin";
 import EmployeeDashboard from "./pages/Dashboard/Employee";
 import Payslips from "./pages/Payslips/PayslipViewer";
+import PayrollList from "./pages/PayrollList/payroll_list";   
 import Attendance from "./pages/Attendence/attendence";
 import Analytics from "./pages/Analytics/analytics";
 import AdminEmployees from "./pages/Employee Management/AdminEmployees";
 import AdminDepartment from "./pages/Department/AdminDepartment";
 import DynamicNavbar from "./components/DynamicNavbar";
+import AdminAttendanceManagement from "./pages/Admin_Attendance/AdminAttendanceManagement";
 import Footer from "./components/Footer/Footer";
-import Pay from "./pages/PayrollList/payroll_list";
 
 // Simple AppContent without complex logic
 function AppContent() {
   const { isAuthenticated, isAdmin, loading } = useAuth();
-  console.log('AppContent auth state:', { isAuthenticated, isAdmin, loading });
 
   if (loading) {
     return (
@@ -66,7 +67,6 @@ function AppContent() {
             </ProtectedRoute>
           } />
 
-
           {/* Admin Routes */}
           <Route path="/admin/dashboard" element={
             <ProtectedRoute requireAdmin={true}>
@@ -78,25 +78,26 @@ function AppContent() {
               <AdminDepartment />
             </ProtectedRoute>
           } />
+
           <Route path="/admin/employees" element={
             <ProtectedRoute requireAdmin={true}>
               <AdminEmployees />
             </ProtectedRoute>
           } />
-          <Route path="/admin/payrolls" element={   
-            <ProtectedRoute requireAdmin={true}>
-              <Pay />
-            </ProtectedRoute>
-          } />  
 
-          {/* Catch-all for admin routes: show 404 or redirect to admin dashboard if not found */}
-          <Route path="/admin/*" element={
-            isAuthenticated && isAdmin ?
-              <Navigate to="/admin/dashboard" replace /> :
-              <Navigate to="/" replace />
+          <Route path="/admin/payroll" element={
+            <ProtectedRoute requireAdmin={true}>
+              <PayrollList/>
+            </ProtectedRoute>
           } />
 
-          {/* Redirect authenticated users to appropriate dashboard for all other unmatched routes */}
+          <Route path="/admin/attendance" element={
+            <ProtectedRoute requireAdmin={true}>
+              <AdminAttendanceManagement/>
+            </ProtectedRoute>
+          } />
+
+          {/* Redirect authenticated users to appropriate dashboard */}
           <Route path="*" element={
             isAuthenticated ? 
               <Navigate to="/dashboard" replace /> : 
@@ -106,7 +107,7 @@ function AppContent() {
       </main>
 
       {/* Footer - only when not authenticated */}
-      {!isAuthenticated && <Footer />}
+      {isAuthenticated && <Footer />}
     </div>
   );
 }

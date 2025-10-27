@@ -1,4 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
+
+// Icons
+const UserIcon = (props) => <svg {...props} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>;
+const CalendarIcon = (props) => <svg {...props} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>;
+const ClockIcon = (props) => <svg {...props} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>;
+const CheckIcon = (props) => <svg {...props} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7"/></svg>;
+const XIcon = (props) => <svg {...props} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>;
+const ChartIcon = (props) => <svg {...props} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>;
 
 // This component injects all the necessary CSS into the document's head.
 const StyleInjector = () => {
@@ -11,7 +20,6 @@ const StyleInjector = () => {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         background-color: #f8f9fa;
         margin: 0;
-        /* CHANGED: Removed padding from body to be handled by container */
         color: #212529;
       }
 
@@ -41,12 +49,12 @@ const StyleInjector = () => {
       .chart-container-modern { animation-delay: 0.6s; }
       .table-wrapper { animation-delay: 0.7s; }
 
-      /* CHANGED: This is the main fix for the layout overflow issue */
+      /* Main container styling */
       .attendance-container {
         width: 100%;
-        max-width: 1400px; /* Sets a max width */
-        margin: 0 auto;     /* Centers the container */
-        padding: 24px 30px;/* Adds space on the sides */
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 24px 30px;
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -54,7 +62,7 @@ const StyleInjector = () => {
       }
 
       .attendance-container h1 {
-        font-size: 38px; /* CHANGED: Reduced font size */
+        font-size: 38px;
         font-weight: 600;
         color: #343a40;
         margin: 0;
@@ -263,7 +271,91 @@ const StyleInjector = () => {
       .status-present { background-color: #d4edda; color: #155724; }
       .status-absent { background-color: #fff3cd; color: #856404; }
       .status-late { background-color: #f8d7da; color: #721c24; }
+      .status-on_time { background-color: #d4edda; color: #155724; }
+      .status-half_day { background-color: #fff3cd; color: #856404; }
+      .status-leave { background-color: #d1ecf1; color: #0c5460; }
       
+      .action-buttons {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn-checkin {
+        background-color: #28a745;
+        color: white;
+      }
+
+      .btn-checkin:hover:not(:disabled) {
+        background-color: #218838;
+      }
+
+      .btn-checkout {
+        background-color: #007bff;
+        color: white;
+      }
+
+      .btn-checkout:hover:not(:disabled) {
+        background-color: #0056b3;
+      }
+
+      .btn-completed {
+        background-color: #6c757d;
+        color: white;
+        cursor: default;
+      }
+
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid transparent;
+        border-top: 2px solid currentColor;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .error-message {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: between;
+        align-items: center;
+      }
+
+      .error-message button {
+        background: none;
+        border: none;
+        color: #721c24;
+        cursor: pointer;
+        font-size: 18px;
+      }
+
       .chart-container-modern {
           background-color: #ffffff;
           border: 1px solid #dee2e6;
@@ -322,7 +414,7 @@ const StyleInjector = () => {
       }
       @media (max-width: 768px) {
         .attendance-container {
-          padding: 16px; /* Adjust padding for small screens */
+          padding: 16px;
         }
         .stats-grid { grid-template-columns: 1fr; }
         .table-controls {
@@ -334,7 +426,10 @@ const StyleInjector = () => {
             width: 100%;
             box-sizing: border-box;
         }
-         .attendance-table {
+        .action-buttons {
+          flex-direction: column;
+        }
+        .attendance-table {
             display: block;
             overflow-x: auto;
             white-space: nowrap;
@@ -363,15 +458,12 @@ const StatCard = ({ title, value, colorClass = '' }) => (
   </div>
 );
 
-const ModernAttendanceChart = () => {
+const ModernAttendanceChart = ({ yearlyData = [] }) => {
     const [tooltip, setTooltip] = useState(null);
 
-    const monthlyData = [
-        { month: 'Jan', days: 21 }, { month: 'Feb', days: 19 }, { month: 'Mar', days: 22 },
-        { month: 'Apr', days: 20 }, { month: 'May', days: 21 }, { month: 'Jun', days: 18 },
-        { month: 'Jul', days: 20 }, { month: 'Aug', days: 19 }, { month: 'Sep', days: 21 },
-        { month: 'Oct', days: 21 }, { month: 'Nov', days: 20 }, { month: 'Dec', days: 18 }
-    ];
+    // Use the provided yearly data or create empty data structure
+    const dataToUse = yearlyData.length > 0 ? yearlyData : 
+        monthAbbr.map(month => ({ month, days: 0 }));
 
     const svgWidth = 800;
     const svgHeight = 320; 
@@ -379,10 +471,10 @@ const ModernAttendanceChart = () => {
     const chartWidth = svgWidth - margin.left - margin.right;
     const chartHeight = svgHeight - margin.top - margin.bottom;
 
-    const maxYValue = 25;
+    const maxYValue = Math.max(...dataToUse.map(d => d.days), 25);
     const barPadding = 0.4;
 
-    const yAxisLabels = [0, 5, 10, 15, 20, 25];
+    const yAxisLabels = Array.from({ length: Math.ceil(maxYValue / 5) + 1 }, (_, i) => i * 5);
 
     const handleMouseOver = (event, data) => {
         setTooltip({
@@ -405,7 +497,7 @@ const ModernAttendanceChart = () => {
 
     return (
         <div className="chart-container-modern animated-component">
-            <h3 className="chart-title-modern">Yearly Attendance Overview (2025)</h3>
+            <h3 className="chart-title-modern">Yearly Attendance Overview ({new Date().getFullYear()})</h3>
             <div className="chart-svg-wrapper-modern">
                 {tooltip && (
                     <div
@@ -434,15 +526,15 @@ const ModernAttendanceChart = () => {
                         })}
                     </g>
                     <g className="axis-labels-modern" textAnchor="middle">
-                        {monthlyData.map((d, i) => {
-                            const barWidth = chartWidth / monthlyData.length;
+                        {dataToUse.map((d, i) => {
+                            const barWidth = chartWidth / dataToUse.length;
                             const xPos = margin.left + i * barWidth + barWidth / 2;
                             return <text key={d.month} x={xPos} y={svgHeight - margin.bottom + 20}>{d.month}</text>;
                         })}
                     </g>
                     <g>
-                        {monthlyData.map((d, i) => {
-                            const barWidth = chartWidth / monthlyData.length;
+                        {dataToUse.map((d, i) => {
+                            const barWidth = chartWidth / dataToUse.length;
                             const innerBarWidth = barWidth * (1 - barPadding);
                             const barHeight = (d.days / maxYValue) * chartHeight;
                             const x = margin.left + i * barWidth + (barWidth - innerBarWidth) / 2;
@@ -471,20 +563,90 @@ const ModernAttendanceChart = () => {
     );
 };
 
-const AttendanceRow = ({ data }) => {
+const AttendanceRow = ({ data, onCheckIn, onCheckOut, loading }) => {
   const getStatusClass = (status) => {
-    const statusLower = status.toLowerCase();
+    const statusLower = status ? status.toLowerCase() : 'absent';
     return `status status-${statusLower}`;
   };
 
+  const formatTime = (dateTimeString) => {
+    if (!dateTimeString) return '--:--';
+    try {
+      const date = new Date(dateTimeString);
+      return date.toLocaleTimeString('en-IN', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false 
+      });
+    } catch (error) {
+      return '--:--';
+    }
+  };
+
+  const calculateWorkingHours = (attendance) => {
+    if (!attendance?.checkInTime || !attendance?.checkOutTime) {
+      if (attendance?.status === 'HALF_DAY') return '4h 0m';
+      if (attendance?.status === 'ABSENT' || attendance?.status === 'LEAVE') return '0h 0m';
+      return '--';
+    }
+
+    try {
+      const checkIn = new Date(attendance.checkInTime);
+      const checkOut = new Date(attendance.checkOutTime);
+      const diffMs = checkOut - checkIn;
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      return `${hours}h ${minutes}m`;
+    } catch (error) {
+      return '--';
+    }
+  };
+
+  const isToday = data.date === new Date().toISOString().split('T')[0];
+  const canCheckIn = isToday && !data.checkInTime;
+  const canCheckOut = isToday && data.checkInTime && !data.checkOutTime;
+  const completed = isToday && data.checkInTime && data.checkOutTime;
+
   return (
     <tr>
-      <td>{data.date}</td>
-      <td><span className={getStatusClass(data.status)}>{data.status}</span></td>
-      <td>{data.checkIn}</td>
-      <td>{data.checkOut}</td>
-      <td>{data.totalHours}</td>
-      <td>{data.remarks}</td>
+      <td>{new Date(data.date).toLocaleDateString('en-IN')}</td>
+      <td><span className={getStatusClass(data.status)}>{data.status || 'ABSENT'}</span></td>
+      <td>{formatTime(data.checkInTime)}</td>
+      <td>{formatTime(data.checkOutTime)}</td>
+      <td>{calculateWorkingHours(data)}</td>
+      <td>{data.remarks || '-'}</td>
+      <td>
+        {isToday && (
+          <div className="action-buttons">
+            {canCheckIn && (
+              <button 
+                className="btn btn-checkin"
+                onClick={() => onCheckIn()}
+                disabled={loading}
+              >
+                {loading ? <span className="spinner"></span> : <CheckIcon className="w-4 h-4" />}
+                {loading ? 'Checking In...' : 'Check In'}
+              </button>
+            )}
+            {canCheckOut && (
+              <button 
+                className="btn btn-checkout"
+                onClick={() => onCheckOut()}
+                disabled={loading}
+              >
+                {loading ? <span className="spinner"></span> : <ClockIcon className="w-4 h-4" />}
+                {loading ? 'Checking Out...' : 'Check Out'}
+              </button>
+            )}
+            {completed && (
+              <button className="btn btn-completed" disabled>
+                <CheckIcon className="w-4 h-4" />
+                Completed
+              </button>
+            )}
+          </div>
+        )}
+      </td>
     </tr>
   );
 };
@@ -518,18 +680,33 @@ const DatePicker = ({ currentDate, onChange }) => {
     );
 };
 
-
 // --- Main App Component ---
 
 function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isDatePickerOpen, setDatePickerOpen] = useState(false);
-  const [currentDate, setCurrentDate] = useState(new Date('2025-10-01'));
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [attendanceData, setAttendanceData] = useState([]);
+  const [yearlyAttendanceData, setYearlyAttendanceData] = useState([]); // NEW: Separate state for yearly data
+  const [loading, setLoading] = useState(false);
+  // eslint-disable-next-line no-unused-vars
+  const [yearlyLoading, setYearlyLoading] = useState(false); // NEW: Separate loading for yearly data
+  const [checkInOutLoading, setCheckInOutLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [employeeInfo, setEmployeeInfo] = useState(null);
+  const [statsData, setStatsData] = useState({
+    attendancePercentage: '0%',
+    totalWorkingDays: 0,
+    presentDays: 0,
+    absentDays: 0,
+  });
   const datePickerRef = useRef(null);
   
   const handleDateChange = (newDate) => {
     setCurrentDate(newDate);
     setDatePickerOpen(false);
+    fetchAttendanceData(newDate); // Only fetch table data for selected month
+    // Don't refetch yearly data - it stays the same
   };
 
   useEffect(() => {
@@ -544,34 +721,302 @@ function App() {
     };
   }, []);
 
-  const statsData = {
-    attendancePercentage: '95%',
-    totalWorkingDays: 22,
-    presentDays: 21,
-    absentDays: 1,
+  useEffect(() => {
+    fetchEmployeeInfo();
+    fetchYearlyAttendanceData(); // Fetch yearly data on component mount
+    fetchAttendanceData(currentDate); // Fetch current month data
+  }, []);
+
+  const fetchEmployeeInfo = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        setError('Please login first');
+        return;
+      }
+
+      console.log('🔍 Fetching employee info...');
+
+      // Try the employee profile endpoint
+      try {
+        const response = await axios.get('http://localhost:8080/api/employee/profile', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.data) {
+          const employeeInfo = response.data;
+          console.log('✅ Employee info loaded:', employeeInfo);
+          setEmployeeInfo(employeeInfo);
+          localStorage.setItem('employeeInfo', JSON.stringify(employeeInfo));
+          return;
+        }
+      } catch (profileError) {
+        console.log('❌ Profile endpoint failed:',);
+      }
+
+      // Fallback: Try to get from user context
+      //setError('Could not load employee profile. Using demo mode.');
+      
+      // Set demo employee info
+      const demoEmployee = {
+        empId: 1,
+        empFullname: 'Employee',
+        empEmail: 'demo@company.com',
+        empDepartment: 'IT'
+      };
+      
+      setEmployeeInfo(demoEmployee);
+      localStorage.setItem('employeeInfo', JSON.stringify(demoEmployee));
+      
+    } catch (err) {
+      console.error('❌ Error fetching employee info:', err);
+      setError('Failed to load employee information');
+    }
   };
 
-  const attendanceLog = [
-    { id: 1, date: '01 Oct 2025', status: 'Present', checkIn: '9:05 AM', checkOut: '6:10 PM', totalHours: '8h 10m', remarks: '-' },
-    { id: 2, date: '02 Oct 2025', status: 'Absent', checkIn: '-', checkOut: '-', totalHours: '0', remarks: 'Holiday' },
-    { id: 3, date: '03 Oct 2025', status: 'Late', checkIn: '9:45 AM', checkOut: '6:15 PM', totalHours: '7h 30m', remarks: 'Traffic' },
-    { id: 4, date: '04 Oct 2025', status: 'Present', checkIn: '9:25 AM', checkOut: '6:05 PM', totalHours: '8h 10m', remarks: '-' },
-    { id: 5, date: '05 Oct 2025', status: 'Present', checkIn: '9:02 AM', checkOut: '6:01 PM', totalHours: '8h 01m', remarks: '-' },
-    { id: 6, date: '06 Oct 2025', status: 'Absent', checkIn: '-', checkOut: '-', totalHours: '0', remarks: 'Sick Leave' },
-    { id: 7, date: '07 Oct 2025', status: 'Present', checkIn: '9:10 AM', checkOut: '6:15 PM', totalHours: '8h 05m', remarks: '-' },
-  ];
+  // NEW: Separate function to fetch yearly data for the graph
+  const fetchYearlyAttendanceData = async () => {
+    try {
+      setYearlyLoading(true);
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        return;
+      }
 
-  const filteredData = attendanceLog.filter(item => 
+      const currentYear = new Date().getFullYear();
+      console.log(`📊 Fetching yearly attendance data for ${currentYear}`);
+
+      // Fetch data for the entire current year (no month filter)
+      const response = await axios.get(
+        `http://localhost:8080/api/attendance/employee?year=${currentYear}`, 
+        {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }
+      );
+      
+      console.log('✅ Yearly attendance data received:', response.data);
+      setYearlyAttendanceData(response.data || []);
+      
+    } catch (err) {
+      console.error('❌ Error fetching yearly attendance data:', err);
+      // Don't show error for yearly data - use empty array as fallback
+      setYearlyAttendanceData([]);
+    } finally {
+      setYearlyLoading(false);
+    }
+  };
+
+  // Modified: Only fetches data for the selected month (table data)
+  const fetchAttendanceData = async (date) => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        setError('Please login again');
+        return;
+      }
+
+      const month = date.getMonth() + 1;
+      const year = date.getFullYear();
+      
+      console.log(`📅 Fetching table data for ${month}/${year}`);
+
+      // Use the employee-specific endpoint with month filter
+      const response = await axios.get(
+        `http://localhost:8080/api/attendance/employee?month=${month}&year=${year}`, 
+        {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }
+      );
+      
+      console.log('✅ Table data received:', response.data);
+      
+      setAttendanceData(response.data || []);
+      calculateStats(response.data || [], month, year);
+      
+    } catch (err) {
+      console.error('❌ Error fetching table data:', err);
+      
+      if (err.response?.status === 403) {
+        setError('Access denied. Please check your permissions.');
+      } else if (err.response?.status === 404) {
+        setError('Employee not found. Please contact administrator.');
+      } else if (err.response?.status === 401) {
+        setError('Session expired. Please login again.');
+        localStorage.removeItem('token');
+        localStorage.removeItem('employeeInfo');
+      } else {
+        setError('Failed to load attendance data');
+      }
+      
+      // Fallback to empty data
+      setAttendanceData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateStats = (data, month, year) => {
+    const totalDays = new Date(year, month, 0).getDate();
+    const presentDays = data.filter(record => 
+      record.status === 'PRESENT' || record.status === 'ON_TIME'
+    ).length;
+    const absentDays = data.filter(record => record.status === 'ABSENT').length;
+    const attendancePercentage = totalDays > 0 ? ((presentDays / totalDays) * 100).toFixed(1) : 0;
+
+    setStatsData({
+      attendancePercentage: `${attendancePercentage}%`,
+      totalWorkingDays: totalDays,
+      presentDays,
+      absentDays,
+    });
+  };
+
+  const handleCheckIn = async () => {
+    try {
+      setCheckInOutLoading(true);
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        setError('No authentication token found. Please login again.');
+        return;
+      }
+
+      const requestData = { 
+        empId: employeeInfo?.empId 
+      };
+
+      const response = await axios.post(
+        'http://localhost:8080/api/attendance/check-in', 
+        requestData, 
+        { 
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          } 
+        }
+      );
+      
+      // Refresh both table data and yearly data
+      await fetchAttendanceData(currentDate);
+      await fetchYearlyAttendanceData();
+    } catch (err) {
+      console.error('Check-in error:', err);
+      let errorMessage = 'Failed to check in';
+      
+      if (err.response?.status === 400) {
+        if (err.response.data?.includes?.('already checked in') || 
+            err.response.data?.message?.includes?.('already checked in')) {
+          errorMessage = 'You have already checked in today';
+          await fetchAttendanceData(currentDate);
+        } else {
+          errorMessage = err.response.data?.message || err.response.data || 'Bad request';
+        }
+      } else if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          errorMessage = err.response.data;
+        } else if (err.response.data.message) {
+          errorMessage = err.response.data.message;
+        } else if (err.response.data.error) {
+          errorMessage = err.response.data.error;
+        }
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setCheckInOutLoading(false);
+    }
+  };
+
+  const handleCheckOut = async () => {
+    try {
+      setCheckInOutLoading(true);
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        setError('No authentication token found. Please login again.');
+        return;
+      }
+
+      const requestData = { 
+        empId: employeeInfo?.empId 
+      };
+
+      const response = await axios.post(
+        'http://localhost:8080/api/attendance/check-out', 
+        requestData, 
+        { 
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          } 
+        }
+      );
+      
+      // Refresh both table data and yearly data
+      await fetchAttendanceData(currentDate);
+      await fetchYearlyAttendanceData();
+    } catch (err) {
+      console.error('Check-out error:', err);
+      let errorMessage = 'Failed to check out';
+      
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          errorMessage = err.response.data;
+        } else if (err.response.data.message) {
+          errorMessage = err.response.data.message;
+        } else if (err.response.data.error) {
+          errorMessage = err.response.data.error;
+        }
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setCheckInOutLoading(false);
+    }
+  };
+
+  const filteredData = attendanceData.filter(item => 
     Object.values(item).some(val => 
       String(val).toLowerCase().includes(searchTerm.toLowerCase())
     )
   );
 
+  // Prepare chart data from YEARLY attendance data (not monthly)
+  const chartData = Array.from({ length: 12 }, (_, i) => {
+    const monthData = yearlyAttendanceData.filter(item => {
+      if (!item.date) return false;
+      const itemDate = new Date(item.date);
+      return itemDate.getMonth() === i;
+    });
+    const presentDays = monthData.filter(item => 
+      item.status === 'PRESENT' || item.status === 'ON_TIME'
+    ).length;
+    return {
+      month: monthAbbr[i],
+      days: presentDays
+    };
+  });
+
   return (
     <>
       <StyleInjector />
       <div className="attendance-container">
-        <h1 className="animated-component">Attendance</h1>
+        <h1 className="animated-component">
+          Attendance {employeeInfo && `- ${employeeInfo.empFullname}`}
+        </h1>
+        
+        {error && (
+          <div className="error-message">
+            <span>{error}</span>
+            <button onClick={() => setError('')}>
+              <XIcon className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         
         <div className="stats-grid">
           <StatCard title="Attendance %" value={statsData.attendancePercentage} colorClass="color-blue" />
@@ -580,8 +1025,10 @@ function App() {
           <StatCard title="Absent Days" value={statsData.absentDays} colorClass="color-red" />
         </div>
 
-        <ModernAttendanceChart />
+        {/* Graph shows yearly data - not affected by month selection */}
+        <ModernAttendanceChart yearlyData={chartData} />
 
+        {/* Table shows filtered data based on selected month */}
         <div className="table-wrapper animated-component">
           <div className="table-controls">
             <div className="date-selector-wrapper" ref={datePickerRef}>
@@ -613,12 +1060,36 @@ function App() {
                 <th>Status</th>
                 <th>Check-In</th>
                 <th>Check-Out</th>
-                <th>Total Hours</th>
+                <th>Working Hours</th>
                 <th>Remarks</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredData.map(item => <AttendanceRow key={item.id} data={item} />)}
+              {loading ? (
+                <tr>
+                  <td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>
+                    <span className="spinner" style={{ display: 'inline-block', marginRight: '8px' }}></span>
+                    Loading attendance data...
+                  </td>
+                </tr>
+              ) : filteredData.length > 0 ? (
+                filteredData.map((item, index) => (
+                  <AttendanceRow 
+                    key={index} 
+                    data={item} 
+                    onCheckIn={handleCheckIn}
+                    onCheckOut={handleCheckOut}
+                    loading={checkInOutLoading}
+                  />
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="7" style={{ textAlign: 'center', padding: '40px', color: '#6c757d' }}>
+                    No attendance records found for {months[currentDate.getMonth()]} {currentDate.getFullYear()}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

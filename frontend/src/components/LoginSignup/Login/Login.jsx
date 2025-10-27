@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -223,9 +224,7 @@ const handleLogin = async (e) => {
           </button>
         </div>
 
-        <div className="mt-4 text-center text-xs text-slate-500">
-          <strong>Demo:</strong> admin@payroll.com / adminpass
-        </div>
+        
       </div>
     </div>
   );
