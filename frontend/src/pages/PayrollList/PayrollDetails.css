@@ -1,0 +1,187 @@
+/* src/App.css (Add this at the end) */
+
+/* Styles for PayrollDetails Component */
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f3f4f6; /* Light gray background */
+}
+/* REPLACE the old 'Styles for PayrollDetails Component' block
+  at the end of your App.css file with this one.
+*/
+/* REPLACE the old 'Styles for PayrollDetails Component' block
+   at the end of your App.css file with this new one.
+*/
+
+/* Styles for PayrollDetails Component */
+.payroll-details-card {
+  padding: 1.5rem;
+}
+
+.payroll-details-title {
+  font-size: 1.5rem; /* 24px */
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* NEW TABLE STYLING */
+.payroll-details-table {
+  width: 100%;
+  border-collapse: collapse; /* Removes space between cells */
+}
+
+.payroll-details-table th,
+.payroll-details-table td {
+  text-align: left;
+  padding: 0.85rem 0.5rem; /* Vertical and horizontal padding for spacing */
+  vertical-align: middle; /* Align content in the middle */
+}
+
+/* Style the header row */
+.payroll-details-table thead th {
+  font-weight: 600;
+  color: #4b5563;
+  text-transform: none; /* No uppercase, as in image */
+  font-size: 0.875rem; /* 14px */
+  padding-bottom: 1rem; /* Extra space below header */
+  border: none; /* Remove any borders */
+}
+
+/* Remove all row borders from the table body */
+.payroll-details-table tbody td {
+  border: none;
+  color: #374151;
+  font-size: 0.875rem;
+}
+
+/* Make the select dropdown fit the table cell */
+.payroll-details-table .filter-select {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  background-color: white;
+  font-size: 0.875rem;
+}
+
+/* Style for the final "Net Salary" row */
+.net-salary-row td {
+  font-weight: bold;
+  color: #111827;
+  font-size: 1rem; /* 16px */
+  /* Add a top border to separate it, as in the image */
+  border-top: 1px solid #e5e7eb;
+  padding-top: 1.5rem;
+}
+
+/* Action buttons at the bottom */
+.details-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* New button style for "Submit for approval" */
+.btn-submit {
+  background-color: white;
+  color: #6b7280;
+  border: 1px solid #d1d5db;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.btn-submit:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+/* Responsive adjustment for action buttons */
+@media (max-width: 768px) {
+  .details-actions {
+    flex-direction: column;
+  }
+  
+  .details-actions .btn {
+    width: 100%;
+  }
+
+  /* On mobile, make the table scrollable */
+  /* The .table-container class is already styled from the first table */
+  .payroll-details-table {
+    min-width: 600px; /* Force minimum width to show scrollbar */
+  }
+}
+
+/* --- Animation Styles (Add this at the end of App.css) --- */
+
+/* 1. General Fade-in Animation for components */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px); /* Start 15px down */
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0); /* End at original position */
+  }
+}
+
+/* This class applies the fade-in animation */
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+/* 2. Row Deletion Animation */
+@keyframes fadeOutAndShrink {
+  from {
+    opacity: 1;
+    transform: scaleY(1);
+    height: auto; /* Let it have its natural height */
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(0); /* Shrink vertically */
+    height: 0; /* Collapse its height */
+    padding-top: 0; /* Remove padding */
+    padding-bottom: 0;
+    border: 0; /* Remove borders */
+  }
+}
+
+/* This class is applied by React when deleting a row */
+.payroll-table tbody tr.row-deleting {
+  animation: fadeOutAndShrink 0.5s ease-out forwards;
+  transform-origin: top; /* Make it shrink towards the top */
+  display: table-row; /* Ensure it respects table layout during animation */
+}
+
+/* 3. Smooth Transitions (Bonus) */
+/* Add smooth transitions to buttons and links */
+.btn, .action-btn {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Add a slight grow effect on hover for action buttons */
+.action-btn:hover {
+  transform: scale(1.15);
+}
+
+/* Add a smooth background color change on table row hover */
+.payroll-table tbody tr:hover {
+  transition: background-color 0.2s ease;
+}
